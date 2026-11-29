@@ -8,11 +8,12 @@
 
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Funnel, type FunnelStats } from '@/components/Funnel'
 import { LeadCard, type Outcome, type Review } from '@/components/LeadCard'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
+import { downloadAudit, localStore, type AuditEntry } from '@/lib/review'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
 type Phase = 'idle' | 'collecting' | 'triaging' | 'drafting' | 'done'
@@ -49,6 +50,13 @@ export default function Page() {
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const [provider, setProvider] = useState<ProviderInfo | null>(null)
   const [reviews, setReviews] = useState<Record<string, Review>>({})
+  const [audit, setAudit] = useState<AuditEntry[]>([])
+
+  const store = useMemo(() => localStore(), [])
+
+  useEffect(() => {
+    store.all().then(setAudit)
+  }, [store])
 
   const running = phase !== 'idle' && phase !== 'done'
 
@@ -113,9 +121,32 @@ export default function Page() {
     }
   }
 
-  function review(leadId: string, decision: ReviewDecision, message: string) {
-    setReviews((current) => ({ ...current, [leadId]: { decision, message } }))
-  }
+  const review = useCallback(
+    async (outcome: Outcome, decision: ReviewDecision, message: string) => {
+      const { lead, draft } = outcome
+      setReviews((current) => ({ ...current, [lead.id]: { decision, message } }))
+
+      await store.add({
+        leadId: lead.id,
+        at: new Date().toISOString(),
+        decision,
+        market,
+        platform: lead.platform,
+        author: lead.author,
+        url: lead.url,
+        event: lead.triage.event,
+        score: lead.triage.score,
+        reasoning: lead.triage.reasoning,
+        triageModel: lead.triage.model,
+        draftModel: draft?.model ?? null,
+        suggested: draft?.message ?? null,
+        approved: decision === 'approved' || decision === 'edited' ? message : null,
+      })
+
+      setAudit(await store.all())
+    },
+    [market, store],
+  )
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
@@ -182,9 +213,35 @@ export default function Page() {
               key={outcome.lead.id}
               outcome={outcome}
               review={reviews[outcome.lead.id]}
-              onReview={(decision, message) => review(outcome.lead.id, decision, message)}
+              onReview={(decision, message) => review(outcome, decision, message)}
             />
           ))}
+        </section>
+      ) : null}
+
+      {audit.length ? (
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
+          <span>
+            <span className="font-medium">{audit.length}</span>
+            <span className="text-muted"> decisions recorded in this browser</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => downloadAudit(audit)}
+            className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
+          >
+            Export audit log
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await store.clear()
+              setAudit([])
+            }}
+            className="rounded-lg border border-border px-3 py-1.5 text-muted hover:border-accent"
+          >
+            Clear
+          </button>
         </section>
       ) : null}
 
