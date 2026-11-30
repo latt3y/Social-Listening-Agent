@@ -88,7 +88,12 @@ npx tsx scripts/eval.mts
 ```
 rules          precision 15%   recall 100%   F1 25%
 rules+strict   precision 18%   recall  80%   F1 30%
+model          precision 50%   recall  80%   F1 62%
 ```
+
+The model more than triples precision while keeping most of the recall. Its
+remaining errors are mostly past-tense posts, the same failure mode the rules
+have, just less often.
 
 Only 15 of 103 keyword matches are real leads. Three findings from labelling:
 
@@ -109,7 +114,7 @@ place rather than be assumed into the design.
 | --- | --- | --- |
 | `LLM_PROVIDER` | `fixtures` | `fixtures`, `groq` or `ollama` |
 | `GROQ_API_KEY` | — | Free key from console.groq.com |
-| `GROQ_TRIAGE_MODEL` | `llama-3.3-70b-versatile` | Model for scoring |
+| `GROQ_TRIAGE_MODEL` | `openai/gpt-oss-120b` | Model for scoring |
 | `GROQ_DRAFT_MODEL` | falls back to triage model | Model for writing |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | For local models |
 | `REDDIT_CLIENT_ID` / `_SECRET` | — | Optional, enables Reddit |

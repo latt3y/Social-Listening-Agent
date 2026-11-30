@@ -3,13 +3,31 @@
  *
  * Free tier, no card, fast. Get a key at https://console.groq.com/keys.
  * Models are set by env so they can be changed without touching code.
+ *
+ * The free tier caps tokens per minute, and a batch of posts gets close to
+ * that on its own, so 429s are expected rather than exceptional. They are
+ * retried using the delay Groq suggests, which it gives to a tenth of a
+ * second in the error message.
  */
 
 import Groq from 'groq-sdk'
 import type { Completion, Provider } from './types'
 import { ProviderError } from './types'
 
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile'
+const DEFAULT_MODEL = 'openai/gpt-oss-120b'
+const MAX_ATTEMPTS = 4
+
+function retryDelay(err: unknown): number | null {
+  const message = err instanceof Error ? err.message : String(err)
+  if (!/rate.?limit|429/i.test(message)) return null
+
+  const suggested = message.match(/try again in ([\d.]+)s/i)
+  return suggested ? Math.ceil(Number(suggested[1]) * 1000) + 500 : 20_000
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 let client: Groq | null = null
 
@@ -33,24 +51,31 @@ export function groqProvider(model = process.env.GROQ_TRIAGE_MODEL ?? DEFAULT_MO
     },
 
     async complete({ system, user, json, maxTokens, temperature }: Completion) {
-      try {
-        const response = await getClient().chat.completions.create({
-          model,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-          max_tokens: maxTokens,
-          temperature,
-          ...(json ? { response_format: { type: 'json_object' as const } } : {}),
-        })
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const response = await getClient().chat.completions.create({
+            model,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+            max_tokens: maxTokens,
+            temperature,
+            ...(json ? { response_format: { type: 'json_object' as const } } : {}),
+          })
 
-        const text = response.choices[0]?.message?.content
-        if (!text) throw new ProviderError('groq', 'empty response')
-        return text
-      } catch (err) {
-        if (err instanceof ProviderError) throw err
-        throw new ProviderError('groq', err instanceof Error ? err.message : String(err))
+          const text = response.choices[0]?.message?.content
+          if (!text) throw new ProviderError('groq', 'empty response')
+          return text
+        } catch (err) {
+          if (err instanceof ProviderError) throw err
+
+          const delay = retryDelay(err)
+          if (delay === null || attempt >= MAX_ATTEMPTS) {
+            throw new ProviderError('groq', err instanceof Error ? err.message : String(err))
+          }
+          await sleep(delay)
+        }
       }
     },
   }

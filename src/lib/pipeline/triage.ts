@@ -6,6 +6,11 @@
  * malformed does not sink the run: those posts come through scored zero with
  * the failure as their reasoning, so the reviewer sees something went wrong
  * rather than silently losing them.
+ *
+ * Batches run one after another, not in parallel. Free tiers cap tokens per
+ * minute and a single batch already approaches that, so firing them together
+ * just earns a wall of 429s. Larger batches help as well, since the system
+ * prompt is resent with every call and is the bulk of the overhead.
  */
 
 import { z } from 'zod'
@@ -14,7 +19,7 @@ import { TRIAGE_SYSTEM, triageUser } from '../llm/prompts'
 import type { Candidate, Lead } from '../types'
 import { EVENTS } from '../types'
 
-const BATCH_SIZE = 8
+const BATCH_SIZE = 16
 
 const Item = z.object({
   i: z.coerce.number().int(),
@@ -65,46 +70,50 @@ export async function triage(candidates: Candidate[]): Promise<Lead[]> {
   const provider = getProvider('triage')
   const batches = chunk(candidates, BATCH_SIZE)
 
-  const results = await Promise.all(
-    batches.map(async (batch): Promise<Lead[]> => {
-      let raw: string
-      try {
-        raw = await provider.complete({
-          system: TRIAGE_SYSTEM,
-          user: triageUser(batch),
-          json: true,
-          maxTokens: 2000,
-          temperature: 0,
-        })
-      } catch (err) {
-        return failed(batch, provider.model, err instanceof Error ? err.message : String(err))
-      }
+  const results: Lead[][] = []
 
-      const parsed = Response.safeParse(parseJson(raw))
-      if (!parsed.success) {
-        return failed(batch, provider.model, 'the model returned an unexpected shape')
-      }
-
-      const byIndex = new Map(parsed.data.results.map((r) => [r.i, r]))
-
-      return batch.map((candidate, i) => {
-        const result = byIndex.get(i)
-        if (!result) return failed([candidate], provider.model, 'no result for this post')[0]
-
-        return {
-          ...candidate,
-          triage: {
-            event: result.event,
-            score: Math.round(result.score),
-            aboutAuthor: result.aboutAuthor,
-            sensitive: result.sensitive,
-            reasoning: result.reasoning,
-            model: provider.model,
-          },
+  for (const batch of batches) {
+    results.push(
+      await (async (): Promise<Lead[]> => {
+        let raw: string
+        try {
+          raw = await provider.complete({
+            system: TRIAGE_SYSTEM,
+            user: triageUser(batch),
+            json: true,
+            maxTokens: 3000,
+            temperature: 0,
+          })
+        } catch (err) {
+          return failed(batch, provider.model, err instanceof Error ? err.message : String(err))
         }
-      })
-    }),
-  )
+
+        const parsed = Response.safeParse(parseJson(raw))
+        if (!parsed.success) {
+          return failed(batch, provider.model, 'the model returned an unexpected shape')
+        }
+
+        const byIndex = new Map(parsed.data.results.map((r) => [r.i, r]))
+
+        return batch.map((candidate, i) => {
+          const result = byIndex.get(i)
+          if (!result) return failed([candidate], provider.model, 'no result for this post')[0]
+
+          return {
+            ...candidate,
+            triage: {
+              event: result.event,
+              score: Math.round(result.score),
+              aboutAuthor: result.aboutAuthor,
+              sensitive: result.sensitive,
+              reasoning: result.reasoning,
+              model: provider.model,
+            },
+          }
+        })
+      })(),
+    )
+  }
 
   return results.flat().sort((a, b) => b.triage.score - a.triage.score)
 }
