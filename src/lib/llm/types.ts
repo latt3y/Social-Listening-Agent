@@ -12,6 +12,12 @@ export interface Completion {
   json: boolean
   maxTokens: number
   temperature: number
+  /**
+   * How much the model should think before answering. Reasoning models spend
+   * maxTokens on reasoning first, so writing tasks want this low or there is
+   * nothing left for the answer. Providers that cannot set it ignore it.
+   */
+  effort?: 'low' | 'medium' | 'high'
 }
 
 export interface Provider {

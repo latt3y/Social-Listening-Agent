@@ -44,5 +44,6 @@ export async function POST(request: Request) {
     },
     errors: collected.errors,
     skipped: collected.skipped,
+    replay: collected.replay,
   })
 }

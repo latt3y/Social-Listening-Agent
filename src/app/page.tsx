@@ -37,7 +37,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 export default function Page() {
   const [keywords, setKeywords] = useState(
-    'just had a baby\nclosing on our house\nstarting a business',
+    'got the keys\nfirst paying customer\njust had a baby\nmy dad passed away',
   )
   const [platforms, setPlatforms] = useState<Platform[]>(['bluesky', 'hackernews', 'mastodon'])
   const [market, setMarket] = useState(DEFAULT_MARKET)
@@ -49,6 +49,7 @@ export default function Page() {
   const [triaged, setTriaged] = useState<number | null>(null)
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const [provider, setProvider] = useState<ProviderInfo | null>(null)
+  const [replay, setReplay] = useState(false)
   const [reviews, setReviews] = useState<Record<string, Review>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
 
@@ -87,9 +88,11 @@ export default function Page() {
         stats: FunnelStats
         errors: Array<{ platform: string; message: string }>
         skipped: Array<{ platform: string; reason: string }>
+        replay: boolean
       }>('/api/collect', { keywords: list, platforms, market })
 
       setStats(collected.stats)
+      setReplay(collected.replay)
       setNotices([
         ...collected.skipped.map((s) => s.reason),
         ...collected.errors.map((e) => `${e.platform}: ${e.message}`),
@@ -109,7 +112,7 @@ export default function Page() {
 
       setPhase('drafting')
       const result = await post<{ outcomes: Outcome[]; provider: ProviderInfo }>('/api/draft', {
-        leads: scored.leads.slice(0, 40),
+        leads: scored.leads.filter((lead) => lead.triage.event !== 'none').slice(0, 25),
         market,
       })
       setOutcomes(result.outcomes)
@@ -172,6 +175,14 @@ export default function Page() {
         onMarket={setMarket}
         onRun={run}
       />
+
+      {replay ? (
+        <p className="rounded-lg border border-border bg-sunken px-3 py-2 text-xs text-muted">
+          Replaying a recorded run, so this costs nothing and needs no API key. The rules,
+          scoring, market logic and review queue are all real; only the model answers are
+          replayed. Add a Groq key to search the platforms live.
+        </p>
+      ) : null}
 
       {running ? (
         <p className="text-sm text-muted">

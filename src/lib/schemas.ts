@@ -5,6 +5,10 @@
  * function timeout, which means candidates and leads travel back through the
  * client between steps. Dates arrive as strings over JSON, so they are coerced
  * back here rather than being trusted.
+ *
+ * Optional strings are nullish rather than nullable. JSON.stringify drops a
+ * key whose value is undefined, so a field that left the server as null can
+ * arrive back missing entirely.
  */
 
 import { z } from 'zod'
@@ -17,17 +21,17 @@ export const RawPostSchema = z.object({
   author: z.string(),
   url: z.string(),
   authorUrl: z.string(),
-  title: z.string().nullable(),
+  title: z.string().nullish().transform((v) => v ?? null),
   body: z.string(),
   createdAt: z.coerce.date(),
-  context: z.string().nullable(),
+  context: z.string().nullish().transform((v) => v ?? null),
 })
 
 export const RuleResultSchema = z.object({
   matched: z.array(z.enum(EVENTS)),
   firstPerson: z.boolean(),
   cautions: z.array(z.string()),
-  language: z.string().nullable(),
+  language: z.string().nullish().transform((v) => v ?? null),
 })
 
 export const CandidateSchema = RawPostSchema.extend({ rules: RuleResultSchema })

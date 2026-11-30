@@ -11,6 +11,11 @@
  * minute and a single batch already approaches that, so firing them together
  * just earns a wall of 429s. Larger batches help as well, since the system
  * prompt is resent with every call and is the bulk of the overhead.
+ *
+ * Recording and replay use a batch of one. A cached answer is keyed by the
+ * prompt, so a batch of sixteen only replays if those same sixteen posts
+ * appear together again. One post per call means any subset replays, which
+ * is what lets the recorded demo respond to whatever is typed.
  */
 
 import { z } from 'zod'
@@ -19,7 +24,8 @@ import { TRIAGE_SYSTEM, triageUser } from '../llm/prompts'
 import type { Candidate, Lead } from '../types'
 import { EVENTS } from '../types'
 
-const BATCH_SIZE = 16
+const LIVE_BATCH_SIZE = 16
+const REPLAY_BATCH_SIZE = 1
 
 const Item = z.object({
   i: z.coerce.number().int(),
@@ -68,7 +74,8 @@ export async function triage(candidates: Candidate[]): Promise<Lead[]> {
   if (!candidates.length) return []
 
   const provider = getProvider('triage')
-  const batches = chunk(candidates, BATCH_SIZE)
+  const replaying = provider.id === 'fixtures' || process.env.LLM_RECORD === '1'
+  const batches = chunk(candidates, replaying ? REPLAY_BATCH_SIZE : LIVE_BATCH_SIZE)
 
   const results: Lead[][] = []
 

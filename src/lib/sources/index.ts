@@ -7,6 +7,7 @@
  * missing or an instance is down.
  */
 
+import recordedPosts from '@/fixtures/posts.json'
 import type { Platform, RawPost } from '../types'
 import type { Query, Source } from './types'
 import { bluesky } from './bluesky'
@@ -27,9 +28,39 @@ export interface CollectResult {
   posts: RawPost[]
   errors: Array<{ platform: Platform; message: string }>
   skipped: Array<{ platform: Platform; reason: string }>
+  /** True when the posts came from the recorded run rather than the APIs. */
+  replay: boolean
+}
+
+/**
+ * Serves the recorded run, narrowed to whatever was typed.
+ *
+ * Used when the model provider is fixtures, so the whole pipeline replays
+ * consistently. Searching live while replaying recorded model answers would
+ * mean asking about posts that were never recorded.
+ */
+function replayRecorded(platforms: Platform[], query: Query): CollectResult {
+  const terms = query.keywords.map((k) => k.toLowerCase().replace(/^#/, ''))
+  const wanted = new Set(platforms)
+
+  const posts = (recordedPosts as unknown as RawPost[])
+    .map((post) => ({ ...post, createdAt: new Date(post.createdAt) }))
+    .filter((post) => wanted.has(post.platform))
+    .filter((post) => {
+      const text = `${post.title ?? ''} ${post.body}`.toLowerCase()
+      return terms.some((term) => text.includes(term))
+    })
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, query.limit)
+
+  return { posts, errors: [], skipped: [], replay: true }
 }
 
 export async function collect(platforms: Platform[], query: Query): Promise<CollectResult> {
+  if ((process.env.LLM_PROVIDER ?? 'fixtures') === 'fixtures') {
+    return replayRecorded(platforms, query)
+  }
+
   const errors: CollectResult['errors'] = []
   const skipped: CollectResult['skipped'] = []
   const ready: Source[] = []
@@ -62,5 +93,6 @@ export async function collect(platforms: Platform[], query: Query): Promise<Coll
     posts: [...posts.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
     errors,
     skipped,
+    replay: false,
   }
 }

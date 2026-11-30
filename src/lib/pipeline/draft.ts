@@ -8,6 +8,10 @@
  *
  * Every draft carries the list of constraints that shaped it, so a reviewer
  * can see why it reads the way it does instead of guessing.
+ *
+ * Drafts are written one at a time for the same reason triage batches are:
+ * free tiers cap tokens per minute and a burst just earns 429s. The gates
+ * run before the provider is touched, so a blocked lead costs nothing.
  */
 
 import { getProvider } from '../llm'
@@ -62,8 +66,9 @@ export async function draftFor(lead: Lead, market: Market): Promise<DraftOutcome
     system: draftSystem(market, lead.triage.sensitive),
     user: draftUser(lead),
     json: false,
-    maxTokens: 200,
+    maxTokens: 800,
     temperature: 0.7,
+    effort: 'low',
   })
 
   return {
@@ -81,17 +86,19 @@ export async function draftFor(lead: Lead, market: Market): Promise<DraftOutcome
 }
 
 export async function draftAll(leads: Lead[], market: Market): Promise<DraftOutcome[]> {
-  return Promise.all(
-    leads.map(async (lead) => {
-      try {
-        return await draftFor(lead, market)
-      } catch (err) {
-        return {
-          lead,
-          draft: null,
-          blocked: `Drafting failed: ${err instanceof Error ? err.message : String(err)}`,
-        }
-      }
-    }),
-  )
+  const outcomes: DraftOutcome[] = []
+
+  for (const lead of leads) {
+    try {
+      outcomes.push(await draftFor(lead, market))
+    } catch (err) {
+      outcomes.push({
+        lead,
+        draft: null,
+        blocked: `Drafting failed: ${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
+  }
+
+  return outcomes
 }

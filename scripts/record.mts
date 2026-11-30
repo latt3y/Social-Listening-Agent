@@ -20,11 +20,24 @@ import { PLATFORMS } from '../src/lib/types'
 
 process.env.LLM_RECORD = '1'
 
+// Spread across all four categories on purpose. A narrow set skews heavily
+// towards bereavement, which is the one category most markets block, and the
+// recorded demo then shows nothing but refusals.
 const KEYWORDS = [
+  'we welcomed our',
+  'our baby girl arrived',
   'just had a baby',
+  'became a dad',
+  'got the keys to our first home',
+  'completed on our house',
+  'first time buyer',
   'closing on our house',
-  'starting a business',
+  'started my own business',
+  'launched my business',
+  'first paying customer',
+  'quit my job to start',
   'my dad passed away',
+  'my mum passed away',
 ]
 
 if ((process.env.LLM_PROVIDER ?? 'fixtures') === 'fixtures') {

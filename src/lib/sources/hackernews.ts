@@ -60,7 +60,7 @@ export const hackernews: Source = {
           author: hit.author,
           url: `https://news.ycombinator.com/item?id=${hit.objectID}`,
           authorUrl: `https://news.ycombinator.com/user?id=${hit.author}`,
-          title: hit.title,
+          title: hit.title ?? null,
           body,
           createdAt: new Date(hit.created_at_i * 1000),
           context: null,

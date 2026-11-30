@@ -8,6 +8,11 @@
  * that on its own, so 429s are expected rather than exceptional. They are
  * retried using the delay Groq suggests, which it gives to a tenth of a
  * second in the error message.
+ *
+ * The gpt-oss models reason before answering and charge that reasoning to
+ * max_tokens, so a short limit can be spent entirely on thinking and return
+ * empty content. reasoning_effort controls it, and only those models accept
+ * the parameter.
  */
 
 import Groq from 'groq-sdk'
@@ -50,7 +55,9 @@ export function groqProvider(model = process.env.GROQ_TRIAGE_MODEL ?? DEFAULT_MO
       return Boolean(process.env.GROQ_API_KEY)
     },
 
-    async complete({ system, user, json, maxTokens, temperature }: Completion) {
+    async complete({ system, user, json, maxTokens, temperature, effort }: Completion) {
+      const supportsEffort = model.includes('gpt-oss')
+
       for (let attempt = 1; ; attempt++) {
         try {
           const response = await getClient().chat.completions.create({
@@ -62,6 +69,7 @@ export function groqProvider(model = process.env.GROQ_TRIAGE_MODEL ?? DEFAULT_MO
             max_tokens: maxTokens,
             temperature,
             ...(json ? { response_format: { type: 'json_object' as const } } : {}),
+            ...(effort && supportsEffort ? { reasoning_effort: effort } : {}),
           })
 
           const text = response.choices[0]?.message?.content
