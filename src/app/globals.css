@@ -25,7 +25,7 @@
   --glass-edge: rgb(36 36 43 / 0.12);
   --glow-one: rgb(216 30 41 / 0.07);
   --glow-two: rgb(90 120 220 / 0.07);
-  --glow-hover: rgb(216 30 41 / 0.3);
+  --glow-hover: rgb(36 36 43 / 0.05);
   --accent: #d81e29;
   --accent-soft: #fdeced;
   --positive: #1b7f4e;
@@ -56,7 +56,7 @@
     --glass-edge: rgb(255 255 255 / 0.08);
     --glow-one: rgb(255 90 99 / 0.1);
     --glow-two: rgb(90 120 220 / 0.1);
-    --glow-hover: rgb(255 90 99 / 0.26);
+    --glow-hover: rgb(255 255 255 / 0.07);
     --accent: #ff5a63;
     --accent-soft: #2a1618;
     --positive: #4ade80;
@@ -79,7 +79,7 @@
   --glass-edge: rgb(255 255 255 / 0.08);
   --glow-one: rgb(255 90 99 / 0.1);
   --glow-two: rgb(90 120 220 / 0.1);
-  --glow-hover: rgb(255 90 99 / 0.26);
+  --glow-hover: rgb(255 255 255 / 0.07);
   --accent: #ff5a63;
   --accent-soft: #2a1618;
   --positive: #4ade80;
@@ -295,6 +295,11 @@ body::before {
    * of light there. Kept in CSS rather than animated from JavaScript: moving
    * a gradient is the compositor's job, and asking it to do the work on every
    * mouse move is far cheaper than asking React to.
+   *
+   * It is a plain white sheen, not a tinted one. A coloured glow read as a
+   * stain sitting on the card rather than light falling across it. In the
+   * light theme white on an off-white panel would be invisible, so there the
+   * same effect is a faint neutral shade instead.
    */
   /*
    * The title, with a band of colour across the letters.
@@ -322,9 +327,9 @@ body::before {
     content: '';
     @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300;
     background: radial-gradient(
-      14rem circle at var(--mx, 50%) var(--my, 0%),
+      16rem circle at var(--mx, 50%) var(--my, 0%),
       var(--glow-hover),
-      transparent 62%
+      transparent 70%
     );
   }
 
