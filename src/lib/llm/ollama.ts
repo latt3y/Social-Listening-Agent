@@ -1,9 +1,12 @@
 /**
- * Ollama provider, for local models.
+ * A model running on your own machine, through Ollama.
  *
- * Costs nothing and nothing leaves the machine, which makes it the best
- * option while building. It cannot run on Vercel, so the deployed app uses
- * Groq or fixtures instead.
+ * Costs nothing and nothing leaves the computer, which makes it the nicest
+ * option while building. The catch is that it cannot run on a hosting
+ * platform, so the deployed app uses Groq or replays saved answers instead.
+ *
+ * Fair warning: a small local model scores posts acceptably but writes
+ * noticeably flatter messages than a larger one.
  */
 
 import type { Completion, Provider } from './types'

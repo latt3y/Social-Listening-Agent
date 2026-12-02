@@ -1,9 +1,19 @@
 /**
- * Shared types for the pipeline.
+ * The shapes every other file agrees on.
  *
- * Posts move through four stages, each with its own type:
- * RawPost (collected) -> Candidate (passed the rules) -> Lead (scored by the
- * model) -> Draft (has a message waiting for review).
+ * A post travels through four stages on its way to a person, and each stage
+ * has its own type. The type tells you how far along a post is and what we
+ * have worked out about it so far:
+ *
+ *   RawPost    just collected from a platform. Nothing judged yet.
+ *   Candidate  survived the keyword rules. Carries what they noticed.
+ *   Lead       the model has read it and given it a score.
+ *   Draft      has a suggested message, waiting for a person to decide.
+ *
+ * Keeping them separate is not bookkeeping. It means a platform adapter
+ * cannot accidentally decide something is a lead, because the only thing it
+ * is allowed to hand back is a RawPost, and a RawPost has nowhere to put a
+ * verdict.
  */
 
 export const EVENTS = [

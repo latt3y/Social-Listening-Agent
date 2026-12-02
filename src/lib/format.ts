@@ -1,5 +1,5 @@
 /**
- * Small formatting helpers shared by the UI components.
+ * Small helpers the UI uses to turn raw values into something readable.
  */
 
 export function timeAgo(value: Date | string): string {
@@ -21,6 +21,6 @@ export function scoreTone(score: number): 'strong' | 'medium' | 'weak' {
   return 'weak'
 }
 
-export function words(text: string): number {
+export function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length
 }

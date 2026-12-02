@@ -1,8 +1,16 @@
 /**
- * Shared fetch helpers for the adapters.
+ * The bits every adapter needs when talking to an API.
  *
- * Every outbound call gets a timeout and an honest User-Agent naming the
- * project, which is what the platforms ask for in their terms.
+ * Every request we send gets a time limit, so one slow platform cannot hang
+ * the whole search, and an honest User-Agent that names this project. The
+ * platforms ask for that in their terms and it costs nothing to do properly.
+ *
+ * The helpers:
+ *   getJson        fetch something and parse it, with a timeout
+ *   asPhrase       wrap a multi-word keyword in quotes so search engines
+ *                  match the whole phrase instead of the loose words
+ *   oldestAllowed  the cutoff date for "posts from the last N days"
+ *   stripHtml      turn a post's HTML into plain text
  */
 
 export const USER_AGENT =
@@ -64,10 +72,10 @@ export function stripHtml(html: string): string {
     .trim()
 }
 
-export function phrase(keyword: string): string {
+export function asPhrase(keyword: string): string {
   return keyword.includes(' ') ? `"${keyword}"` : keyword
 }
 
-export function cutoff(maxAgeDays: number): Date {
+export function oldestAllowed(maxAgeDays: number): Date {
   return new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000)
 }

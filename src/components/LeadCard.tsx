@@ -1,22 +1,24 @@
 /**
- * One row of the review queue.
+ * One person in the review queue.
  *
- * Shows the post it came from, what the rules matched, what the model
- * concluded and why, and the suggested message. The message is editable,
- * because the reviewer's judgement should beat the model's.
+ * Shows what they wrote, what our keyword rules noticed, what the model
+ * concluded and why, and the message we are suggesting. The message is
+ * editable, because the reviewer's judgement should beat the model's.
  *
- * There is no send button anywhere in this application. Approving copies the
- * text so a person sends it themselves from their own account, which is what
- * the second rule in the brief asks for.
+ * There is no send button here, or anywhere in this app. Approving copies the
+ * text to your clipboard so you send it yourself, from your own account. The
+ * brief asks that a person review every message first, and the surest way to
+ * guarantee that is to build no way of sending at all.
  *
- * The edited text is held by the page, not here. Paging through the queue
- * unmounts these cards, and local state would take any unsaved edit with it.
+ * The edited text is held by the page rather than by this card. Paging
+ * through the queue removes these cards from the screen, and anything stored
+ * inside one would go with it, losing an unsaved edit.
  */
 
 'use client'
 
 import { useState } from 'react'
-import { scoreTone, timeAgo, words } from '@/lib/format'
+import { scoreTone, timeAgo, wordCount } from '@/lib/format'
 import { EVENT_LABELS, type Lead, type ReviewDecision } from '@/lib/types'
 
 export interface DraftSummary {
@@ -152,7 +154,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
                        focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="tabular-nums">{words(message)} words</span>
+            <span className="tabular-nums">{wordCount(message)} words</span>
             {edited ? <span className="text-accent">edited</span> : null}
             <button
               type="button"

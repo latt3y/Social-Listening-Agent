@@ -1,17 +1,22 @@
 /**
- * Hacker News adapter, using the public Algolia search API.
+ * Hacker News, read through its public search API.
  *
- * No key and no rate limit worth worrying about. Multi-word keywords are
- * quoted, otherwise Algolia matches loose tokens and returns mostly noise.
- * Bodies come back as HTML and are stripped to plain text. Narrow signal: it is mostly
- * useful for "starting a business", which shows up constantly in Show HN and
- * in comment threads. Included mainly to prove a third platform costs one
- * small file.
+ * No key needed and no rate limit worth worrying about.
+ *
+ * Two things to know. Multi-word keywords must be quoted, or the search
+ * matches the words separately and hands back almost pure noise — searching
+ * for "just had a baby" unquoted returned posts about money and business
+ * accounts. And the text comes back as HTML, so it gets stripped to plain
+ * text before anything else sees it.
+ *
+ * It is a narrow source. Realistically it only helps with "starting a
+ * business", which comes up constantly in Show HN posts and comments. It is
+ * here mostly to show that a third platform costs one small file.
  */
 
 import type { RawPost } from '../types'
-import type { Query, Source } from './types'
-import { cutoff, getJson, phrase, stripHtml } from './http'
+import type { SearchQuery, Source } from './types'
+import { asPhrase, getJson, oldestAllowed, stripHtml } from './http'
 
 const API = 'https://hn.algolia.com/api/v1/search_by_date'
 
@@ -37,14 +42,14 @@ export const hackernews: Source = {
     return true
   },
 
-  async search({ keywords, limit, maxAgeDays }: Query): Promise<RawPost[]> {
-    const since = cutoff(maxAgeDays)
+  async search({ keywords, limit, maxAgeDays }: SearchQuery): Promise<RawPost[]> {
+    const since = oldestAllowed(maxAgeDays)
     const perKeyword = Math.max(10, Math.ceil(limit / keywords.length))
-    const out = new Map<string, RawPost>()
+    const byId: Record<string, RawPost> = {}
 
     for (const keyword of keywords) {
       const url = new URL(API)
-      url.searchParams.set('query', phrase(keyword))
+      url.searchParams.set('query', asPhrase(keyword))
       url.searchParams.set('tags', '(story,comment)')
       url.searchParams.set('hitsPerPage', String(Math.min(perKeyword, 100)))
       url.searchParams.set('numericFilters', `created_at_i>${Math.floor(since.getTime() / 1000)}`)
@@ -55,7 +60,7 @@ export const hackernews: Source = {
         const body = stripHtml(hit.story_text ?? hit.comment_text ?? '')
         if (!body && !hit.title) continue
 
-        out.set(hit.objectID, {
+        byId[hit.objectID] = {
           id: `hackernews:${hit.objectID}`,
           platform: 'hackernews',
           platformId: hit.objectID,
@@ -66,10 +71,10 @@ export const hackernews: Source = {
           body,
           createdAt: new Date(hit.created_at_i * 1000),
           context: null,
-        })
+        }
       }
     }
 
-    return [...out.values()]
+    return Object.values(byId)
   },
 }

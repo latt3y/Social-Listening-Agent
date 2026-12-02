@@ -1,14 +1,20 @@
 /**
- * Request validation for the API routes.
+ * Checks that what arrives at our API routes is actually the right shape.
  *
- * The pipeline runs in three steps so no single request gets near Vercel's
- * function timeout, which means candidates and leads travel back through the
- * client between steps. Dates arrive as strings over JSON, so they are coerced
- * back here rather than being trusted.
+ * The pipeline runs as three separate requests so that no single one gets cut
+ * off by the host's time limit. That means the posts travel out to the browser
+ * and back again between steps, and anything that has been out to the browser
+ * has to be checked on the way in rather than trusted.
  *
- * Optional strings are nullish rather than nullable. JSON.stringify drops a
- * key whose value is undefined, so a field that left the server as null can
- * arrive back missing entirely.
+ * Two details that caused real bugs:
+ *
+ * Dates do not survive JSON. They leave as a Date and come back as a string,
+ * so they are converted back here.
+ *
+ * Optional text fields are "nullish", meaning null or missing, rather than
+ * just null. JSON.stringify quietly removes any key whose value is undefined,
+ * so a field that left the server as null can come back absent altogether.
+ * Two Hacker News posts with no title failed validation this way.
  */
 
 import { z } from 'zod'

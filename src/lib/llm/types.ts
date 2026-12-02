@@ -1,9 +1,16 @@
 /**
- * The provider interface.
+ * The contract every model provider follows.
  *
- * One method, deliberately. Everything the pipeline needs is a system prompt,
- * a user prompt and some text back, so swapping Groq for a local model or for
- * recorded fixtures is a one-line change and nothing downstream notices.
+ * One method, on purpose. Everything the app needs from a model is: here are
+ * some instructions, here is the thing to look at, give me text back. Keeping
+ * it to that means swapping Groq for a model on your own machine, or for
+ * saved answers from an earlier run, is a one-line change and nothing else in
+ * the app notices.
+ *
+ * The one unusual field is effort. Some models think before they answer and
+ * count that thinking against the length limit you set, so a short limit can
+ * be spent entirely on thinking with nothing left for the answer. Providers
+ * that cannot adjust it simply ignore the field.
  */
 
 export interface Completion {

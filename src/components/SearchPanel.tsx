@@ -1,16 +1,19 @@
 /**
- * The search form: keywords, platforms and market.
+ * The search form: what to look for, where, and under whose rules.
  *
- * The market selector is not a label. Changing it changes which life events
- * are eligible, whether a draft may mention a product, and how far back the
- * search reaches, so the chosen market's rules are shown underneath it.
+ * The country dropdown is not decoration. Changing it changes which life
+ * events we will write messages for, whether a message may mention insurance
+ * at all, and how far back we search — so the chosen country's rules are
+ * spelled out underneath it rather than hidden.
  *
- * The suggestion strip above the input holds one preset per life event, so
- * each category can be demonstrated in a click. The phrases are ones that
- * actually return something, picked from real runs rather than invented.
+ * The row of buttons above the box fills in a ready-made set of keywords, one
+ * per life event, so each category can be demonstrated in a click. Those
+ * phrases are ones that actually return something; they came out of real
+ * searches rather than being invented.
  *
- * The placeholder deliberately does not repeat the presets. It shows the one
- * thing they do not: that a hashtag works as well as a phrase.
+ * The greyed-out example text in the box shows the format: one keyword or
+ * phrase per line. It uses its own colour, lighter than the muted text
+ * elsewhere, so nobody mistakes it for something they typed.
  */
 
 'use client'
@@ -106,7 +109,7 @@ export function SearchPanel({
           value={keywords}
           onChange={(e) => onKeywords(e.target.value)}
           rows={3}
-          placeholder={'e.g. just had a baby\n#newhome'}
+          placeholder={'e.g just had a baby\nclosing on our house\nstarting a business'}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
                      placeholder:text-placeholder
                      focus:outline-none focus:ring-2 focus:ring-accent/40"

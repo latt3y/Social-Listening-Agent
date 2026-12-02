@@ -6,7 +6,7 @@
  */
 
 import { collect } from '../src/lib/sources'
-import { filter } from '../src/lib/rules'
+import { filterPosts } from '../src/lib/rules'
 import { PLATFORMS } from '../src/lib/types'
 
 const args = process.argv.slice(2)
@@ -24,7 +24,7 @@ const counts: Record<string, number> = {}
 for (const post of result.posts) counts[post.platform] = (counts[post.platform] ?? 0) + 1
 console.log(`\ncollected: ${result.posts.length}`, counts)
 
-const { candidates, dropped } = filter(result.posts, { maxAgeDays: 30 })
+const { candidates, dropped } = filterPosts(result.posts, { maxAgeDays: 30 })
 
 const reasons: Record<string, number> = {}
 for (const d of dropped) reasons[d.reason] = (reasons[d.reason] ?? 0) + 1

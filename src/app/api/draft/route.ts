@@ -1,7 +1,7 @@
 /**
- * Step 3: suggest a message for each lead the market allows.
+ * Step three: suggest a message for each lead the country's rules allow.
  *
- * Nothing is sent. The response is a suggestion for a person to read, edit
+ * Nothing is sent. What comes back is a suggestion for a person to read, edit
  * and decide on, which is the second rule in the brief.
  */
 

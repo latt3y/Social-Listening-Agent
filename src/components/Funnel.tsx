@@ -1,9 +1,15 @@
 /**
- * The funnel readout.
+ * The four numbers showing how a search narrows down.
  *
- * Shows how many posts survive each stage, with the reasons the rule pass
- * gave for dropping the rest. It is the clearest way to show that most of
- * the work happens before any model is involved.
+ * Collected, then what survived the free keyword rules, then what the model
+ * scored, then what we actually wrote a message for. It is the clearest way
+ * to show that most of the work happens before any model is involved — a
+ * typical search collects around sixty posts and the rules throw away about
+ * fifty of them for nothing.
+ *
+ * The reasons for every post that got dropped are listed underneath, because
+ * "why did you discard fifty posts" is a fair question and the answers are
+ * genuinely interesting.
  */
 
 'use client'

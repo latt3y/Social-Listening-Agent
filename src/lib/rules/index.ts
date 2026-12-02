@@ -1,17 +1,25 @@
 /**
- * The deterministic filter pass. Free, fast, and runs on every post.
+ * The first pass over every post we collect. No AI here, just plain rules.
  *
- * This is most of the pipeline. It drops the obvious rubbish, works out which
- * categories a post might belong to, and flags the places where a keyword
- * match is likely to be misleading. Only what survives reaches the model, so
- * the model bill stays small and most of the logic stays inspectable.
+ * This is where most of the work happens, and it is free. It throws away the
+ * obvious rubbish, guesses which life event a post might be about, and marks
+ * the spots where a keyword match is probably lying to us. Only the posts
+ * that get through this file are ever shown to the model, which keeps the
+ * bill small and keeps most of the thinking in code you can read.
  *
- * Matching happens per sentence, not per post. "My sister just had a baby,
- * and we're buying a house" should not mark the baby as the author's.
+ * We check one sentence at a time, not the whole post at once. Take "My
+ * sister just had a baby, and we're buying a house" — looked at as a whole,
+ * it seems like the writer had a baby. Sentence by sentence, it is clear the
+ * baby belongs to the sister and the house belongs to the writer.
  *
- * Language detection only drops a post when it is confident. franc needs a
- * fair amount of text to be reliable and routinely reads short, informal
- * English as Scots, so short posts are left alone and Scots counts as English.
+ * About the language check: we only throw a post away when we are fairly
+ * sure. The library we use needs a decent amount of text to be any good, and
+ * it often mistakes casual English for Scots, so we leave short posts alone
+ * and treat Scots as English.
+ *
+ * Two names worth explaining:
+ *   analysePost  looks at one post and reports what it found
+ *   filterPosts  runs that over a whole batch and decides what to keep
  */
 
 import { franc } from 'franc'
@@ -21,7 +29,7 @@ import { CAUTIONS, EVENT_PATTERNS, FIRST_PERSON, PROMOTIONAL } from './patterns'
 const MIN_LENGTH = 40
 const MAX_HASHTAGS = 4
 const LANGUAGE_MIN_LENGTH = 80
-const ENGLISH = new Set(['eng', 'sco'])
+const ENGLISH = ['eng', 'sco']
 
 export interface FilterOptions {
   maxAgeDays: number
@@ -50,51 +58,59 @@ function isPromotional(text: string): boolean {
   return PROMOTIONAL.some((p) => p.test(text))
 }
 
-export function analyse(post: RawPost): RuleResult {
+export function analysePost(post: RawPost): RuleResult {
   const text = [post.title, post.body].filter(Boolean).join('\n')
-  const parts = sentences(text)
 
-  const matched = new Set<LifeEvent>()
-  const cautions = new Set<string>()
+  const matched: LifeEvent[] = []
+  const cautions: string[] = []
   let firstPerson = false
 
-  for (const sentence of parts) {
-    const hits = EVENT_PATTERNS.filter(({ patterns }) => patterns.some((p) => p.test(sentence)))
+  for (const sentence of sentences(text)) {
+    const hits = EVENT_PATTERNS.filter(({ patterns }) =>
+      patterns.some((pattern) => pattern.test(sentence)),
+    )
     if (!hits.length) continue
 
-    for (const hit of hits) matched.add(hit.event)
+    for (const hit of hits) {
+      if (!matched.includes(hit.event)) matched.push(hit.event)
+    }
     if (FIRST_PERSON.test(sentence)) firstPerson = true
     for (const caution of CAUTIONS) {
-      if (caution.pattern.test(sentence)) cautions.add(caution.label)
+      if (caution.pattern.test(sentence) && !cautions.includes(caution.label)) {
+        cautions.push(caution.label)
+      }
     }
   }
 
   const language = text.length >= LANGUAGE_MIN_LENGTH ? franc(text) : null
 
   return {
-    matched: [...matched],
+    matched,
     firstPerson,
-    cautions: [...cautions],
+    cautions,
     language: language === 'und' ? null : language,
   }
 }
 
-export function filter(posts: RawPost[], options: FilterOptions): FilterOutcome {
-  const suppressed = new Set((options.suppressed ?? []).map((s) => s.toLowerCase()))
-  const oldest = Date.now() - options.maxAgeDays * 24 * 60 * 60 * 1000
+export function filterPosts(posts: RawPost[], options: FilterOptions): FilterOutcome {
+  const doNotContact = (options.suppressed ?? []).map((name) => name.toLowerCase())
+  const oldestAllowed = Date.now() - options.maxAgeDays * 24 * 60 * 60 * 1000
 
   const candidates: Candidate[] = []
   const dropped: DroppedPost[] = []
-  const seen = new Set<string>()
+
+  // A squashed copy of each post we have already kept, so we can spot the
+  // same text turning up twice under different ids.
+  const seenFingerprints: string[] = []
 
   for (const post of posts) {
     const text = [post.title, post.body].filter(Boolean).join('\n')
 
-    if (suppressed.has(post.author.toLowerCase())) {
+    if (doNotContact.includes(post.author.toLowerCase())) {
       dropped.push({ post, reason: 'author is on the do-not-contact list' })
       continue
     }
-    if (post.createdAt.getTime() < oldest) {
+    if (post.createdAt.getTime() < oldestAllowed) {
       dropped.push({ post, reason: `older than ${options.maxAgeDays} days` })
       continue
     }
@@ -108,15 +124,15 @@ export function filter(posts: RawPost[], options: FilterOptions): FilterOutcome 
     }
 
     const fingerprint = text.toLowerCase().replace(/\W+/g, ' ').trim().slice(0, 200)
-    if (seen.has(fingerprint)) {
+    if (seenFingerprints.includes(fingerprint)) {
       dropped.push({ post, reason: 'duplicate of another post' })
       continue
     }
-    seen.add(fingerprint)
+    seenFingerprints.push(fingerprint)
 
-    const rules = analyse(post)
+    const rules = analysePost(post)
 
-    if (rules.language && !ENGLISH.has(rules.language)) {
+    if (rules.language && !ENGLISH.includes(rules.language)) {
       dropped.push({ post, reason: `not English (${rules.language})` })
       continue
     }

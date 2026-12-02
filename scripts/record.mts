@@ -12,7 +12,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { collect } from '../src/lib/sources'
-import { filter } from '../src/lib/rules'
+import { filterPosts } from '../src/lib/rules'
 import { triage } from '../src/lib/pipeline/triage'
 import { draftAll } from '../src/lib/pipeline/draft'
 import { MARKETS } from '../src/lib/markets'
@@ -49,7 +49,7 @@ console.log('collecting...')
 const collected = await collect([...PLATFORMS], { keywords: KEYWORDS, limit: 60, maxAgeDays: 30 })
 console.log(`  ${collected.posts.length} posts`, collected.errors, collected.skipped)
 
-const { candidates, dropped } = filter(collected.posts, { maxAgeDays: 30 })
+const { candidates, dropped } = filterPosts(collected.posts, { maxAgeDays: 30 })
 console.log(`  ${dropped.length} dropped, ${candidates.length} candidates`)
 
 console.log('triaging...')

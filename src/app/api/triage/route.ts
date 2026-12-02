@@ -1,7 +1,8 @@
 /**
- * Step 2: score the candidates with the model.
+ * Step two: have the model read what survived and score it.
  *
- * Takes what step 1 returned and gives back leads sorted by score.
+ * Takes the posts step one kept and hands back the same posts with a verdict
+ * attached, sorted with the most promising first.
  */
 
 import { NextResponse } from 'next/server'

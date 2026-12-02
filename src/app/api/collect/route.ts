@@ -1,14 +1,16 @@
 /**
- * Step 1: collect and filter.
+ * Step one: go and find posts, then throw away the obvious rubbish.
  *
- * The pipeline is split across three routes so no single request approaches
- * Vercel's function timeout, and so the UI can show the funnel narrowing
- * instead of a spinner. This step involves no model and costs nothing.
+ * The pipeline is split across three routes so no single request runs long
+ * enough to be cut off by the host, and so the page can show the numbers
+ * narrowing instead of a spinner.
+ *
+ * This step never touches a model, so it costs nothing.
  */
 
 import { NextResponse } from 'next/server'
 import { getMarket } from '@/lib/markets'
-import { filter } from '@/lib/rules'
+import { filterPosts } from '@/lib/rules'
 import { CollectRequest } from '@/lib/schemas'
 import { collect } from '@/lib/sources'
 
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
     maxAgeDays: market.maxAgeDays,
   })
 
-  const { candidates, dropped } = filter(collected.posts, { maxAgeDays: market.maxAgeDays })
+  const { candidates, dropped } = filterPosts(collected.posts, { maxAgeDays: market.maxAgeDays })
 
   const reasons: Record<string, number> = {}
   for (const item of dropped) reasons[item.reason] = (reasons[item.reason] ?? 0) + 1

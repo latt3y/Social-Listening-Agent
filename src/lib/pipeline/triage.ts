@@ -1,21 +1,27 @@
 /**
- * Triage: asks the model the questions regex cannot answer.
+ * Asks the model the questions our keyword rules cannot answer.
  *
- * Posts go in batches so one call covers several, which keeps both the cost
- * and the number of round trips down. A batch that fails or comes back
- * malformed does not sink the run: those posts come through scored zero with
- * the failure as their reasoning, so the reviewer sees something went wrong
- * rather than silently losing them.
+ * Rules are good at spotting the words "had a baby". They are hopeless at
+ * telling you whether the writer means a real baby, an earthquake, or their
+ * sister's child. That judgement is what this file buys.
  *
- * Batches run one after another, not in parallel. Free tiers cap tokens per
- * minute and a single batch already approaches that, so firing them together
- * just earns a wall of 429s. Larger batches help as well, since the system
- * prompt is resent with every call and is the bulk of the overhead.
+ * We send several posts in one request, which costs less and means fewer
+ * round trips. If a request fails, or the model sends back something we
+ * cannot read, those posts still come through — scored zero, with the
+ * problem written into the reasoning field. Better to show the reviewer that
+ * something went wrong than to quietly lose the posts.
  *
- * Recording and replay use a batch of one. A cached answer is keyed by the
- * prompt, so a batch of sixteen only replays if those same sixteen posts
- * appear together again. One post per call means any subset replays, which
- * is what lets the recorded demo respond to whatever is typed.
+ * Requests go one after another, never all at once. Free API tiers limit how
+ * many tokens you may use per minute, and one request already comes close to
+ * that limit, so firing them together just gets everything rejected. Bigger
+ * batches help too, because the long instructions are resent every single
+ * time and are most of what we pay for.
+ *
+ * When saving or replaying a run we drop to one post per request. A saved
+ * answer is looked up by the exact text of the question, so a batch of
+ * sixteen posts only replays if those same sixteen turn up together again.
+ * One post per request means any mix of posts can be replayed, which is what
+ * lets the saved demo answer whatever someone types.
  */
 
 import { z } from 'zod'
@@ -27,7 +33,7 @@ import { EVENTS } from '../types'
 const LIVE_BATCH_SIZE = 16
 const REPLAY_BATCH_SIZE = 1
 
-const Item = z.object({
+const TriageItemSchema = z.object({
   i: z.coerce.number().int(),
   event: z.enum(EVENTS).catch('none'),
   score: z.coerce.number().min(0).max(100).catch(0),
@@ -36,9 +42,11 @@ const Item = z.object({
   reasoning: z.string().catch(''),
 })
 
-const Response = z.union([
-  z.object({ results: z.array(Item) }),
-  z.array(Item).transform((results) => ({ results })),
+// The model usually returns {"results":[...]}, but sometimes just [...].
+// Accept either rather than failing a whole batch over the wrapper.
+const TriageBatchSchema = z.union([
+  z.object({ results: z.array(TriageItemSchema) }),
+  z.array(TriageItemSchema).transform((results) => ({ results })),
 ])
 
 function parseJson(raw: string): unknown {
@@ -56,7 +64,7 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out
 }
 
-function failed(batch: Candidate[], model: string, message: string): Lead[] {
+function failedBatch(batch: Candidate[], model: string, message: string): Lead[] {
   return batch.map((candidate) => ({
     ...candidate,
     triage: {
@@ -92,19 +100,22 @@ export async function triage(candidates: Candidate[]): Promise<Lead[]> {
             temperature: 0,
           })
         } catch (err) {
-          return failed(batch, provider.model, err instanceof Error ? err.message : String(err))
+          return failedBatch(batch, provider.model, err instanceof Error ? err.message : String(err))
         }
 
-        const parsed = Response.safeParse(parseJson(raw))
+        const parsed = TriageBatchSchema.safeParse(parseJson(raw))
         if (!parsed.success) {
-          return failed(batch, provider.model, 'the model returned an unexpected shape')
+          return failedBatch(batch, provider.model, 'the model returned an unexpected shape')
         }
 
-        const byIndex = new Map(parsed.data.results.map((r) => [r.i, r]))
+        // The model is asked to echo each post's number back, so results are
+        // matched up by number rather than by the order they arrive in.
+        const byPostNumber: Record<number, (typeof parsed.data.results)[number]> = {}
+        for (const result of parsed.data.results) byPostNumber[result.i] = result
 
         return batch.map((candidate, i) => {
-          const result = byIndex.get(i)
-          if (!result) return failed([candidate], provider.model, 'no result for this post')[0]
+          const result = byPostNumber[i]
+          if (!result) return failedBatch([candidate], provider.model, 'no result for this post')[0]
 
           return {
             ...candidate,

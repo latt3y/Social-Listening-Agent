@@ -1,19 +1,21 @@
 /**
- * Bluesky adapter, using the public AT Protocol API.
+ * Bluesky, read through its public API.
  *
- * No key, no approval, no auth header. Good for hashtags, which is half of
- * what the brief asked the input to accept.
+ * No key, no sign-up, no approval to wait for. It is also good at hashtags,
+ * which is half of what the brief asked the search box to accept.
  *
- * Bluesky search treats a multi-word query as AND, so each keyword gets its
- * own request and multi-word keywords are quoted to match as a phrase.
+ * Bluesky treats several words in one query as "find all of these", so each
+ * keyword gets its own request, and anything with a space in it is quoted so
+ * the whole phrase is matched rather than the loose words.
  *
- * Note the host: public.api.bsky.app serves most public endpoints but returns
- * 403 on searchPosts. api.bsky.app serves it without auth.
+ * Watch the hostname. public.api.bsky.app serves most public endpoints, but
+ * refuses this one with a 403. api.bsky.app serves it happily without any
+ * authentication. That cost a while to work out, hence the note.
  */
 
 import type { RawPost } from '../types'
-import type { Query, Source } from './types'
-import { cutoff, getJson, phrase } from './http'
+import type { SearchQuery, Source } from './types'
+import { asPhrase, getJson, oldestAllowed } from './http'
 
 const API = 'https://api.bsky.app/xrpc/app.bsky.feed.searchPosts'
 
@@ -50,14 +52,14 @@ export const bluesky: Source = {
     return true
   },
 
-  async search({ keywords, limit, maxAgeDays }: Query): Promise<RawPost[]> {
-    const since = cutoff(maxAgeDays)
+  async search({ keywords, limit, maxAgeDays }: SearchQuery): Promise<RawPost[]> {
+    const since = oldestAllowed(maxAgeDays)
     const perKeyword = Math.max(10, Math.ceil(limit / keywords.length))
-    const out = new Map<string, RawPost>()
+    const byId: Record<string, RawPost> = {}
 
     for (const keyword of keywords) {
       const url = new URL(API)
-      url.searchParams.set('q', phrase(keyword))
+      url.searchParams.set('q', asPhrase(keyword))
       url.searchParams.set('limit', String(Math.min(perKeyword, 100)))
       url.searchParams.set('sort', 'latest')
 
@@ -68,7 +70,7 @@ export const bluesky: Source = {
         const createdAt = new Date(post.record.createdAt)
         if (createdAt < since) continue
 
-        out.set(id, {
+        byId[id] = {
           id: `bluesky:${id}`,
           platform: 'bluesky',
           platformId: id,
@@ -79,10 +81,10 @@ export const bluesky: Source = {
           body: post.record.text,
           createdAt,
           context: null,
-        })
+        }
       }
     }
 
-    return [...out.values()]
+    return Object.values(byId)
   },
 }

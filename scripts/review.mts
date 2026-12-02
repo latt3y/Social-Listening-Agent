@@ -74,7 +74,7 @@ const SECRETS: SecretPattern[] = [
   { label: 'database URL with password', pattern: /\b(postgres(ql)?|mysql|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s@/]+@/ },
 ]
 
-function sh(command: string): string {
+function cli(command: string): string {
   try {
     return execSync(command, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
@@ -82,13 +82,19 @@ function sh(command: string): string {
   }
 }
 
-/** What this push would add that the remote does not already have. */
-function range(): string {
-  const upstream = sh('git rev-parse --abbrev-ref --symbolic-full-name @{u}')
-  if (upstream && sh(`git rev-parse ${upstream}`)) return `${upstream}..HEAD`
+/**
+ * Works out which commits this push would actually send.
+ *
+ * Normally that is everything the branch has that its remote does not. If
+ * the branch has never been pushed there is no remote to compare against, so
+ * we fall back to the whole history.
+ */
+function pushRange(): string {
+  const upstream = cli('git rev-parse --abbrev-ref --symbolic-full-name @{u}')
+  if (upstream && cli(`git rev-parse ${upstream}`)) return `${upstream}..HEAD`
 
-  const root = sh('git rev-list --max-parents=0 HEAD')
-  return root ? `${root}..HEAD` : 'HEAD'
+  const firstCommit = cli('git rev-list --max-parents=0 HEAD')
+  return firstCommit ? `${firstCommit}..HEAD` : 'HEAD'
 }
 
 function addedLines(diff: string): string[] {
@@ -107,7 +113,7 @@ function scanSecrets(diff: string): string[] {
       }
     }
   }
-  return [...new Set(hits)]
+  return hits.filter((hit, i) => hits.indexOf(hit) === i)
 }
 
 function scanEnvFiles(files: string[]): string[] {
@@ -152,20 +158,22 @@ async function modelReview(diff: string, model: string): Promise<Finding[]> {
   return Array.isArray(parsed.findings) ? parsed.findings : []
 }
 
-const span = range()
-const diff = sh(`git diff --unified=3 ${span}`)
-const files = sh(`git diff --name-only ${span}`).split('\n').filter(Boolean)
+const range = pushRange()
+const diff = cli(`git diff --unified=3 ${range}`)
+const files = cli(`git diff --name-only ${range}`).split('\n').filter(Boolean)
 
 if (!diff) {
   console.log('review: nothing new to push')
   process.exit(0)
 }
 
-console.log(`review: ${files.length} files in ${span}`)
+console.log(`review: ${files.length} files in ${range}`)
 
 const secrets = [...scanSecrets(diff), ...scanEnvFiles(files).map((f) => `env file staged: ${f}`)]
 
-const codeDiff = sh(`git diff --unified=3 ${span} -- . ${NOT_CODE.map((p) => `'${p}'`).join(' ')}`)
+const codeDiff = cli(
+  `git diff --unified=3 ${range} -- . ${NOT_CODE.map((path) => `'${path}'`).join(' ')}`,
+)
 
 if (secrets.length) {
   console.error('\n  PUSH BLOCKED — possible secret in this push\n')

@@ -1,18 +1,27 @@
 /**
- * Reddit adapter, using the official OAuth API.
+ * Reddit, read through its official API.
  *
- * Reddit is the richest source for this task: people write about new babies,
- * house purchases and new businesses at length in topical subreddits. It is
- * the only adapter that needs credentials, and they are free and instant from
- * https://www.reddit.com/prefs/apps (create a "script" app).
+ * Reddit is the best source here by some distance. People write about new
+ * babies, house purchases and new businesses at real length in the subreddits
+ * for those topics, rather than in a couple of lines.
  *
- * Uses the client_credentials grant, which reads public data only and acts as
- * no user. The token lasts an hour and is cached in module scope.
+ * It is the only platform here that needs credentials. They are free and take
+ * about two minutes from https://www.reddit.com/prefs/apps — create an app of
+ * type "script". Without them this adapter reports itself as skipped and the
+ * other three carry on.
+ *
+ * We log in as nobody rather than as a user: the client_credentials grant
+ * reads public data only and cannot act on anyone's behalf. The token it
+ * gives back lasts an hour and is kept in memory so we are not asking for a
+ * fresh one on every search.
+ *
+ * Worth knowing for later: Reddit's free tier is for non-commercial use. An
+ * insurer actually prospecting on it would need a paid agreement with Reddit.
  */
 
 import type { RawPost } from '../types'
-import type { Query, Source } from './types'
-import { USER_AGENT, cutoff, getJson } from './http'
+import type { SearchQuery, Source } from './types'
+import { USER_AGENT, getJson, oldestAllowed } from './http'
 
 interface TokenResponse {
   access_token: string
@@ -88,9 +97,9 @@ export const reddit: Source = {
     return Boolean(process.env.REDDIT_CLIENT_ID && process.env.REDDIT_CLIENT_SECRET)
   },
 
-  async search({ keywords, limit, maxAgeDays }: Query): Promise<RawPost[]> {
+  async search({ keywords, limit, maxAgeDays }: SearchQuery): Promise<RawPost[]> {
     const token = await getToken()
-    const since = cutoff(maxAgeDays)
+    const since = oldestAllowed(maxAgeDays)
     const query = keywords.map((k) => `"${k}"`).join(' OR ')
 
     const url = new URL('https://oauth.reddit.com/search')

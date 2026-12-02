@@ -1,12 +1,18 @@
 /**
- * Picks the provider for a stage.
+ * Picks which model to use for each job.
  *
- * Triage and drafting can run on different models: triage is high volume and
- * mostly mechanical once the rules have filtered, drafting is the part where
- * quality shows. Both are set by env, so changing either is a config change.
+ * There are two jobs and they are not the same. Scoring runs over every post
+ * that survived the rules and is fairly mechanical. Writing a message runs
+ * only on the few that matter and is where quality actually shows. So each
+ * can be pointed at a different model through configuration, without touching
+ * any code.
  *
- * Defaults to fixtures so nothing breaks without a key. With LLM_RECORD=1 a
- * live provider is wrapped so its answers are saved for later replay.
+ * It defaults to replaying saved answers. That way someone who has just
+ * cloned this, and the hosted demo, both work straight away with no API key
+ * and no bill.
+ *
+ * With LLM_RECORD=1 a live provider gets wrapped so its answers are saved to
+ * disk for replaying later.
  */
 
 import { fixturesProvider } from './fixtures'
@@ -17,7 +23,7 @@ import type { Provider } from './types'
 
 export type { Completion, Provider } from './types'
 export { ProviderError } from './types'
-export { key as fixtureKey, recordedCount } from './fixtures'
+export { promptKey, recordedCount } from './fixtures'
 
 export type Stage = 'triage' | 'draft'
 

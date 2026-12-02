@@ -1,16 +1,20 @@
 /**
- * Mastodon adapter, using a public hashtag timeline.
+ * Mastodon, read through a public hashtag feed.
  *
- * Full-text search on Mastodon needs a logged-in account, but hashtag
- * timelines are open, so this adapter treats every keyword as a hashtag.
- * That suits the "keywords or hashtags" input and keeps it auth-free.
+ * Searching Mastodon's full text needs a logged-in account, but the feed for
+ * any given hashtag is open to anyone. So this adapter treats every keyword
+ * as a hashtag: "just had a baby" becomes #justhadababy. That fits the
+ * "keywords or hashtags" box in the UI and means no account is needed.
  *
- * Any public instance works. The default is set by MASTODON_INSTANCE.
+ * The trade-off is that it only finds posts people chose to tag, which is far
+ * fewer than the other platforms turn up.
+ *
+ * Any public Mastodon server works. Which one is set by MASTODON_INSTANCE.
  */
 
 import type { RawPost } from '../types'
-import type { Query, Source } from './types'
-import { cutoff, getJson, stripHtml } from './http'
+import type { SearchQuery, Source } from './types'
+import { getJson, oldestAllowed, stripHtml } from './http'
 
 interface MastodonAccount {
   acct: string
@@ -43,10 +47,10 @@ export const mastodon: Source = {
     return true
   },
 
-  async search({ keywords, limit, maxAgeDays }: Query): Promise<RawPost[]> {
-    const since = cutoff(maxAgeDays)
+  async search({ keywords, limit, maxAgeDays }: SearchQuery): Promise<RawPost[]> {
+    const since = oldestAllowed(maxAgeDays)
     const perKeyword = Math.max(10, Math.ceil(limit / keywords.length))
-    const out = new Map<string, RawPost>()
+    const byId: Record<string, RawPost> = {}
 
     for (const keyword of keywords) {
       const tag = toTag(keyword)
@@ -64,7 +68,7 @@ export const mastodon: Source = {
         const body = stripHtml(status.content)
         if (!body) continue
 
-        out.set(status.id, {
+        byId[status.id] = {
           id: `mastodon:${status.id}`,
           platform: 'mastodon',
           platformId: status.id,
@@ -75,10 +79,10 @@ export const mastodon: Source = {
           body,
           createdAt,
           context: `#${tag}`,
-        })
+        }
       }
     }
 
-    return [...out.values()]
+    return Object.values(byId)
   },
 }

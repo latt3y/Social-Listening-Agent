@@ -1,16 +1,19 @@
 /**
- * The audit log: what a person decided about each suggested message.
+ * A record of what a person decided about each suggested message.
  *
- * Rule two in the brief is that nothing is sent automatically, so the record
- * of who decided what is the part worth keeping. Every decision stores the
- * suggestion, what the reviewer actually approved after editing, the market
- * whose rules shaped it, and which model wrote it.
+ * The brief says nothing may be sent without a person reviewing it first, so
+ * the record of who decided what is the part actually worth keeping. Every
+ * decision saves four things together: what the model suggested, what the
+ * person approved after editing it, which country's rules shaped it, and
+ * which model wrote it. Keeping both versions of the message means you can
+ * later measure how much editing each model needs.
  *
- * It is kept in the browser. This is a demo meant to run for a few days, and
- * a hosted database would add an account, a connection pool, a keepalive job
- * and a free tier that pauses after a week of inactivity, for no gain. The
- * interface is async and storage-agnostic, so swapping in Postgres later is
- * one new file and no change to any caller.
+ * This lives in the browser rather than a database. The app is a demo meant
+ * to run for a few days, and a hosted database would mean an account, a
+ * connection pool, a job to stop the free tier going to sleep, and a free
+ * tier that pauses after a week unused — all for nothing we need. The
+ * interface below does not care where things are stored, so moving to a real
+ * database later is one new file and no change anywhere else.
  */
 
 import type { LifeEvent, ReviewDecision } from './types'
@@ -40,7 +43,7 @@ export interface ReviewStore {
   clear(): Promise<void>
 }
 
-export function localStore(): ReviewStore {
+export function auditStore(): ReviewStore {
   function read(): AuditEntry[] {
     if (typeof window === 'undefined') return []
     try {

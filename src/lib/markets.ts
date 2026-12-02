@@ -1,14 +1,26 @@
 /**
- * Outreach rules per market.
+ * What we are allowed to say, country by country.
  *
- * Not legal advice. This is a simplified model of rules a compliance team
- * would own. It is plain data in one file so they can change it without
- * touching code, and every value would need proper sign-off before real use.
+ * This is not legal advice. It is a simplified sketch of rules that a real
+ * compliance team would own. It is deliberately plain data in a single file,
+ * with no logic mixed in, so that somebody who does not write code can read
+ * it, argue with it, and change it. Before any of this touched a real
+ * customer, every value below would need signing off by a professional.
  *
- * The brief never said which market Amanet sells in, and the answer changes
- * what a first message may say. So the market is picked at runtime and really
- * does change behaviour: which events are allowed, whether a draft can mention
- * a product, what must be disclosed, and how long data is kept.
+ * Why it exists at all: the brief never said which country Amanet sells in,
+ * and that answer changes what a first message is even allowed to contain. So
+ * rather than guess, the country is something you choose while using the app,
+ * and choosing it genuinely changes what happens — which life events we will
+ * write about, whether a message may mention insurance, what has to be
+ * disclosed, and how long we keep what we collected.
+ *
+ * Reading the fields:
+ *   allowedEvents       life events we will write a message for here
+ *   canMentionProduct   may a first message mention insurance at all
+ *   disclosure          text that must be attached when it does
+ *   maxAgeDays          how far back we are willing to look
+ *   retentionDays       how long a collected post may be kept
+ *   tone                instructions handed straight to the model
  */
 
 import type { LifeEvent } from './types'

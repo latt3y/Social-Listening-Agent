@@ -1,12 +1,21 @@
 /**
- * Keyword patterns for the free, deterministic first pass.
+ * The words we look for, and the words that make us doubt what we found.
  *
- * These catch the explicit cases ("we just had a baby") cheaply, so the model
- * only ever sees posts that are already plausible. They are not meant to be
- * clever. Negation, tense, sarcasm and third-party mentions all defeat regex,
- * which is what the caution patterns below flag and the model then resolves.
+ * EVENT_PATTERNS catches the obvious cases cheaply — someone writing "we just
+ * had a baby" is easy to spot. That alone throws away most of what we collect
+ * before any model is involved.
  *
- * Kept as plain data so they can be edited without reading the matching code.
+ * These are not meant to be clever, and they are not. They are beaten by
+ * negation, by past tense, by jokes, and by people talking about somebody
+ * else's life. CAUTIONS is the list of phrases hinting that one of those is
+ * happening. The rules do not try to settle it; they raise a hand, and the
+ * model decides.
+ *
+ * PROMOTIONAL catches accounts marketing at a topic rather than living it —
+ * business coaches posting about starting a business, and so on.
+ *
+ * All of it is plain data, so you can change what we look for without reading
+ * any of the code that does the looking.
  */
 
 import type { LifeEvent } from '../types'

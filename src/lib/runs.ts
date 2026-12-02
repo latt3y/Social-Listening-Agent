@@ -1,17 +1,18 @@
 /**
- * Saved runs, so a search can be reopened instead of repeated.
+ * Past searches, so you can reopen one instead of running it again.
  *
- * Re-running costs API calls, model tokens and a few minutes of rate-limited
- * waiting, and a reviewer often wants to return to a queue they half
- * finished. A completed run is saved here and can be restored whole.
+ * Running a search again is not free: it costs API calls, model usage, and a
+ * couple of minutes of waiting around because free tiers limit how fast you
+ * may go. And a reviewer who got halfway through a queue usually wants to
+ * come back to it rather than start over. So a finished search is saved here
+ * and can be reopened exactly as it was.
  *
- * Same storage as the audit log and the same reasoning: this is a demo that
- * runs for days, and the interface is async and storage-agnostic, so moving
- * it to Postgres later is one new file and no change to any caller.
+ * Decisions are deliberately not saved in here. They live in the audit log,
+ * and reopening a search looks them up by post id. Two copies of "what did
+ * the person decide" would eventually disagree with each other, and the audit
+ * log is the one that matters.
  *
- * Decisions are not stored here. They live in the audit log, and a restored
- * run looks them up by lead id, so there is one source of truth for what a
- * person decided.
+ * Stored in the browser, for the same reasons as the audit log next door.
  */
 
 import type { Outcome } from '@/components/LeadCard'

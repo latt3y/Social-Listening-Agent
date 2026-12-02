@@ -141,13 +141,14 @@ const candidates: Candidate[] = data.map((d) => ({
 }))
 
 const scored = await triage(candidates)
-const byId = new Map(scored.map((lead) => [lead.id, lead.triage]))
+const triageById: Record<string, (typeof scored)[number]['triage']> = {}
+for (const lead of scored) triageById[lead.id] = lead.triage
 
 const model = score(
   'model',
   data.map((d) => {
-    const t = byId.get(d.id)
-    return Boolean(t && t.event !== 'none' && t.aboutAuthor && t.score >= MIN_SCORE)
+    const result = triageById[d.id]
+    return Boolean(result && result.event !== 'none' && result.aboutAuthor && result.score >= MIN_SCORE)
   }),
 )
 report(model)
@@ -155,8 +156,10 @@ report(model)
 console.log('\nwhere the model still gets it wrong:')
 const misses: Record<string, number> = {}
 data.forEach((d) => {
-  const t = byId.get(d.id)
-  const predicted = Boolean(t && t.event !== 'none' && t.aboutAuthor && t.score >= MIN_SCORE)
+  const result = triageById[d.id]
+  const predicted = Boolean(
+    result && result.event !== 'none' && result.aboutAuthor && result.score >= MIN_SCORE,
+  )
   if (predicted === d.label.lead) return
   const kind = d.label.lead ? 'missed a real lead' : `false alarm: ${d.label.tag}`
   misses[kind] = (misses[kind] ?? 0) + 1

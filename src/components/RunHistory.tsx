@@ -1,9 +1,10 @@
 /**
- * Previously saved runs.
+ * The list of earlier searches you can reopen.
  *
- * Restoring one reopens the whole queue without touching an API or a model,
- * which matters because a fresh run costs tokens and a few minutes of
- * rate-limited waiting. Useful for returning to a queue left half reviewed.
+ * Opening one brings back the whole queue without touching an API or a model.
+ * That matters because running a search again costs real API usage and a
+ * couple of minutes of waiting, and because a reviewer who got halfway
+ * through a queue usually wants to carry on rather than start over.
  */
 
 'use client'

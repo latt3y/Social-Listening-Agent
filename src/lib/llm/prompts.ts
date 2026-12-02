@@ -1,17 +1,19 @@
 /**
- * The two prompts.
+ * The two sets of instructions we give the model.
  *
- * Triage decides what the rules cannot: figures of speech, who the event
- * actually happened to, and whether it is happening now or being recalled.
- * Its examples are real posts the rule pass let through, so the model is
- * shown the exact mistakes it needs to catch.
+ * Scoring decides the things keyword rules cannot: whether "had a baby" is a
+ * figure of speech, whether the event happened to the writer or to their
+ * sister, and whether it is happening now or being remembered from years ago.
+ * Its worked examples are real posts that got through our keyword rules, so
+ * the model is shown the exact mistakes it needs to catch rather than made-up
+ * ones.
  *
- * Triage is not told what the rules concluded. Keeping its judgement
- * independent avoids anchoring and lets the eval compare rules, model and
- * the two combined as three separate answers.
+ * Scoring is deliberately not told what the rules concluded. Keeping its
+ * opinion independent stops it simply agreeing with us, and lets the eval
+ * score the rules, the model, and the two together as three separate answers.
  *
- * Drafting takes the market's tone rules verbatim, so a jurisdiction change
- * really does change what comes out.
+ * Writing takes the chosen country's tone rules word for word, which is what
+ * makes changing country actually change what comes out.
  */
 
 import type { Market } from '../markets'

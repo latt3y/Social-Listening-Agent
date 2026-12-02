@@ -1,21 +1,26 @@
 /**
- * The adapter registry and the collect step.
+ * The list of platforms we can search, and the function that searches them.
  *
- * Searches every requested platform at once. One platform failing or being
- * unconfigured never fails the run: its error is reported alongside the posts
- * that did come back, so a demo still works when Reddit credentials are
- * missing or an instance is down.
+ * It asks every platform you picked at the same time, then puts all the
+ * results together. If one platform breaks, the whole search still works:
+ * the broken one reports why it failed and the others carry on. So the app
+ * is still useful when Reddit has no credentials, or when a Mastodon server
+ * is having a bad day.
+ *
+ * A note on two of the names in here, because they are easy to mix up:
+ *   SOURCES  is the lookup table of all four platform adapters
+ *   ready    is the shorter list of adapters that have what they need to run
  */
 
 import recordedPosts from '@/fixtures/posts.json'
 import type { Platform, RawPost } from '../types'
-import type { Query, Source } from './types'
+import type { SearchQuery, Source } from './types'
 import { bluesky } from './bluesky'
 import { hackernews } from './hackernews'
 import { mastodon } from './mastodon'
 import { reddit } from './reddit'
 
-export type { Query, Source } from './types'
+export type { SearchQuery, Source } from './types'
 
 export const SOURCES: Record<Platform, Source> = {
   reddit,
@@ -43,19 +48,19 @@ export interface CollectResult {
 }
 
 /**
- * Serves the recorded run, narrowed to whatever was typed.
+ * Hands back posts from the saved run instead of searching the internet.
  *
- * Used when the model provider is fixtures, so the whole pipeline replays
- * consistently. Searching live while replaying recorded model answers would
- * mean asking about posts that were never recorded.
+ * This is what happens when the app is set to replay mode. The whole run has
+ * to be consistent: if we searched the live platforms but replayed saved
+ * model answers, we would be asking the saved answers about posts they have
+ * never seen, and nothing would line up.
  */
-function replayRecorded(platforms: Platform[], query: Query): CollectResult {
-  const terms = query.keywords.map((k) => k.toLowerCase().replace(/^#/, ''))
-  const wanted = new Set(platforms)
+function replaySavedPosts(platforms: Platform[], query: SearchQuery): CollectResult {
+  const terms = query.keywords.map((keyword) => keyword.toLowerCase().replace(/^#/, ''))
 
   const posts = (recordedPosts as unknown as RawPost[])
     .map((post) => ({ ...post, createdAt: new Date(post.createdAt) }))
-    .filter((post) => wanted.has(post.platform))
+    .filter((post) => platforms.includes(post.platform))
     .filter((post) => {
       const text = `${post.title ?? ''} ${post.body}`.toLowerCase()
       return terms.some((term) => text.includes(term))
@@ -66,9 +71,9 @@ function replayRecorded(platforms: Platform[], query: Query): CollectResult {
   return { posts, errors: [], skipped: [], replay: true }
 }
 
-export async function collect(platforms: Platform[], query: Query): Promise<CollectResult> {
+export async function collect(platforms: Platform[], query: SearchQuery): Promise<CollectResult> {
   if ((process.env.LLM_PROVIDER ?? 'fixtures') === 'fixtures') {
-    return replayRecorded(platforms, query)
+    return replaySavedPosts(platforms, query)
   }
 
   const errors: SourceFailure[] = []
@@ -86,7 +91,9 @@ export async function collect(platforms: Platform[], query: Query): Promise<Coll
 
   const results = await Promise.allSettled(ready.map((source) => source.search(query)))
 
-  const posts = new Map<string, RawPost>()
+  // Keyed by post id so the same post found twice only counts once.
+  const byId: Record<string, RawPost> = {}
+
   results.forEach((result, i) => {
     const source = ready[i]
     if (result.status === 'rejected') {
@@ -96,11 +103,11 @@ export async function collect(platforms: Platform[], query: Query): Promise<Coll
       })
       return
     }
-    for (const post of result.value) posts.set(post.id, post)
+    for (const post of result.value) byId[post.id] = post
   })
 
   return {
-    posts: [...posts.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    posts: Object.values(byId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
     errors,
     skipped,
     replay: false,

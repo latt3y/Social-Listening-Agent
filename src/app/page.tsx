@@ -1,9 +1,22 @@
 /**
- * The whole app: search, funnel, review queue.
+ * The whole app on one page: the search form, the funnel counts, and the
+ * queue of suggested messages waiting for a person to decide on.
  *
- * The three pipeline steps are driven from here rather than from one server
- * call, so the page can show the funnel narrowing as it goes and no single
- * request gets near the serverless timeout.
+ * The three steps of the pipeline are called from here one after another,
+ * rather than from a single request on the server. Two reasons. It lets the
+ * page show the numbers shrinking as it goes, instead of a spinner. And it
+ * keeps each request short, since hosts cut a serverless function off after
+ * about a minute.
+ *
+ * A few names, since several things here sound alike:
+ *   postJson     sends JSON to one of our own API routes. Named so it is not
+ *                confused with a "post", which in this app means something
+ *                somebody wrote on social media
+ *   runSearch    starts the whole pipeline
+ *   auditLog     the store of decisions a person has made
+ *   runHistory   the store of past searches you can reopen
+ *   outcomes     one entry per lead: the post, the verdict, and either a
+ *                suggested message or the reason there is not one
  */
 
 'use client'
@@ -15,7 +28,7 @@ import { Pager } from '@/components/Pager'
 import { RunHistory } from '@/components/RunHistory'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
-import { downloadAudit, localStore, type AuditEntry } from '@/lib/review'
+import { auditStore, downloadAudit, type AuditEntry } from '@/lib/review'
 import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
@@ -57,7 +70,7 @@ interface DraftResponse {
   provider: ProviderInfo
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -86,17 +99,17 @@ export default function Page() {
   const [page, setPage] = useState(0)
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [reviews, setReviews] = useState<Record<string, Review>>({})
-  const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([])
   const [runs, setRuns] = useState<SavedRun[]>([])
   const [activeRun, setActiveRun] = useState<string | null>(null)
 
-  const store = useMemo(() => localStore(), [])
-  const history = useMemo(() => runStore(), [])
+  const auditLog = useMemo(() => auditStore(), [])
+  const runHistory = useMemo(() => runStore(), [])
 
   useEffect(() => {
-    store.all().then(setAudit)
-    history.all().then(setRuns)
-  }, [store, history])
+    auditLog.all().then(setAuditEntries)
+    runHistory.all().then(setRuns)
+  }, [auditLog, runHistory])
 
   const running = phase !== 'idle' && phase !== 'done'
 
@@ -113,7 +126,7 @@ export default function Page() {
     [outcomes, page],
   )
 
-  async function run() {
+  async function runSearch() {
     setPhase('collecting')
     setError(null)
     setNotices([])
@@ -131,7 +144,7 @@ export default function Page() {
       .filter(Boolean)
 
     try {
-      const collected = await post<CollectResponse>('/api/collect', {
+      const collected = await postJson<CollectResponse>('/api/collect', {
         keywords: list,
         platforms,
         market,
@@ -150,14 +163,14 @@ export default function Page() {
       }
 
       setPhase('triaging')
-      const scored = await post<TriageResponse>('/api/triage', {
+      const scored = await postJson<TriageResponse>('/api/triage', {
         candidates: collected.candidates,
       })
       setTriaged(scored.leads.length)
       setProvider(scored.provider)
 
       setPhase('drafting')
-      const result = await post<DraftResponse>('/api/draft', {
+      const result = await postJson<DraftResponse>('/api/draft', {
         leads: scored.leads.filter((lead) => lead.triage.event !== 'none').slice(0, 25),
         market,
       })
@@ -181,8 +194,8 @@ export default function Page() {
         triaged: scored.leads.length,
         outcomes: result.outcomes,
       }
-      await history.add(saved)
-      setRuns(await history.all())
+      await runHistory.add(saved)
+      setRuns(await runHistory.all())
       setActiveRun(saved.id)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -195,7 +208,7 @@ export default function Page() {
       const { lead, draft } = outcome
       setReviews((current) => ({ ...current, [lead.id]: { decision, message } }))
 
-      await store.add({
+      await auditLog.add({
         leadId: lead.id,
         at: new Date().toISOString(),
         decision,
@@ -212,9 +225,9 @@ export default function Page() {
         approved: decision === 'approved' || decision === 'edited' ? message : null,
       })
 
-      setAudit(await store.all())
+      setAuditEntries(await auditLog.all())
     },
-    [market, store],
+    [market, auditLog],
   )
 
   const restore = useCallback(
@@ -237,12 +250,12 @@ export default function Page() {
       setPhase('done')
       setActiveRun(run.id)
 
-      const entries = await store.all()
-      const ids = new Set(run.outcomes.map((o) => o.lead.id))
+      const entries = await auditLog.all()
+      const leadIds = run.outcomes.map((outcome) => outcome.lead.id)
       setReviews(
         Object.fromEntries(
           entries
-            .filter((entry) => ids.has(entry.leadId))
+            .filter((entry) => leadIds.includes(entry.leadId))
             .map((entry) => [
               entry.leadId,
               { decision: entry.decision, message: entry.approved ?? entry.suggested ?? '' },
@@ -250,16 +263,16 @@ export default function Page() {
         ),
       )
     },
-    [store],
+    [auditLog],
   )
 
   const removeRun = useCallback(
     async (id: string) => {
-      await history.remove(id)
-      setRuns(await history.all())
+      await runHistory.remove(id)
+      setRuns(await runHistory.all())
       if (activeRun === id) setActiveRun(null)
     },
-    [history, activeRun],
+    [runHistory, activeRun],
   )
 
   return (
@@ -284,7 +297,7 @@ export default function Page() {
         onKeywords={setKeywords}
         onPlatforms={setPlatforms}
         onMarket={setMarket}
-        onRun={run}
+        onRun={runSearch}
       />
 
       <RunHistory runs={runs} activeId={activeRun} onRestore={restore} onRemove={removeRun} />
@@ -355,15 +368,15 @@ export default function Page() {
         </section>
       ) : null}
 
-      {audit.length ? (
+      {auditEntries.length ? (
         <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
           <span>
-            <span className="font-medium">{audit.length}</span>
+            <span className="font-medium">{auditEntries.length}</span>
             <span className="text-muted"> decisions recorded in this browser</span>
           </span>
           <button
             type="button"
-            onClick={() => downloadAudit(audit)}
+            onClick={() => downloadAudit(auditEntries)}
             className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
           >
             Export audit log
@@ -371,8 +384,8 @@ export default function Page() {
           <button
             type="button"
             onClick={async () => {
-              await store.clear()
-              setAudit([])
+              await auditLog.clear()
+              setAuditEntries([])
             }}
             className="rounded-lg border border-border px-3 py-1.5 text-muted hover:border-accent"
           >

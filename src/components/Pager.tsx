@@ -1,9 +1,9 @@
 /**
- * Page controls for the review queue.
+ * Page buttons for the review queue.
  *
- * A run can return a few dozen leads, and a reviewer reading each post
- * properly gets through a handful at a time. Paging keeps the page short
- * and makes it obvious how much is left.
+ * A search can return a few dozen people, and a reviewer reading each post
+ * properly gets through a handful at a time. Five per page keeps the screen
+ * short and makes it obvious how much is left to go.
  */
 
 'use client'

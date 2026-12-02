@@ -1,16 +1,17 @@
 /**
- * Fixtures provider: replays model output recorded earlier.
+ * Replays answers a model gave us earlier, instead of asking it again.
  *
- * This is the default, and it is why a fresh clone and the deployed demo both
+ * This is the default, and it is why a fresh clone and the hosted demo both
  * work with no API key, no quota and no bill. Everything around it is real —
- * the rules, the scoring, the market logic, the review queue — only the model
- * call is replayed.
+ * the rules, the scoring, the country rules, the review queue. The only thing
+ * being replayed is the model's answer.
  *
- * Responses are keyed by a hash of the prompt, so a recorded answer is only
- * ever reused for the exact prompt that produced it. The model name is left
- * out of the key on purpose, so switching models still replays.
+ * Answers are filed under a fingerprint of the exact question that produced
+ * them, so a saved answer is only ever reused for the identical question. The
+ * model's name is deliberately left out of that fingerprint, so switching
+ * models still replays.
  *
- * Record with: npx tsx scripts/record.mts
+ * Save a fresh set with: npm run record
  */
 
 import { createHash } from 'node:crypto'
@@ -22,7 +23,7 @@ type RecordedResponses = Record<string, string>
 
 const responses = recorded as RecordedResponses
 
-export function key(system: string, user: string): string {
+export function promptKey(system: string, user: string): string {
   return createHash('sha256').update(`${system}\n--\n${user}`).digest('hex').slice(0, 16)
 }
 
@@ -37,7 +38,7 @@ export function fixturesProvider(): Provider {
     },
 
     async complete({ system, user }: Completion) {
-      const hit = responses[key(system, user)]
+      const hit = responses[promptKey(system, user)]
       if (hit) return hit
 
       throw new ProviderError(

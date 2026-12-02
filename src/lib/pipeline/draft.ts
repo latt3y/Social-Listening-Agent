@@ -1,17 +1,25 @@
 /**
- * Drafting: suggests the first message, shaped by the market.
+ * Writes the suggested first message, shaped by the country's rules.
  *
- * Two gates before the model is asked for anything. A lead the market does
- * not allow outreach for never gets a draft, and the reason is returned so
- * the queue can explain itself. A lead flagged sensitive gets a different
- * prompt that offers sympathy and asks for nothing.
+ * Three gates run before the model is asked for anything at all, so a lead we
+ * should not write to costs nothing:
  *
- * Every draft carries the list of constraints that shaped it, so a reviewer
- * can see why it reads the way it does instead of guessing.
+ *   the country does not allow outreach for this kind of event
+ *   the event happened to somebody else, not the person who wrote the post
+ *   the model was not confident enough
  *
- * Drafts are written one at a time for the same reason triage batches are:
- * free tiers cap tokens per minute and a burst just earns 429s. The gates
- * run before the provider is touched, so a blocked lead costs nothing.
+ * Each of those returns the reason instead of a message, so the review queue
+ * can explain itself rather than just showing a gap.
+ *
+ * A post flagged as sensitive gets a different set of instructions: offer
+ * sympathy, ask for nothing, mention no business of any kind.
+ *
+ * Messages are written one at a time, for the same reason scoring is batched
+ * slowly — free API tiers limit how fast you may go, and a burst of requests
+ * just gets rejected.
+ *
+ * Every finished message carries the list of constraints that shaped it, so a
+ * reviewer can see why it reads the way it does instead of guessing.
  */
 
 import { getProvider } from '../llm'
