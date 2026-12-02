@@ -34,12 +34,12 @@
  * The bar grows a shadow once it is stuck and loses it again at rest, since
  * a shadow on something sitting flush with the page claims a depth that is
  * not there. CSS cannot tell whether a sticky element is currently stuck, so
- * an IntersectionObserver watches the bar against a viewport shortened by
- * one pixel at the top. In the normal flow the bar fits inside that box and
- * reports as fully visible; the moment it sticks, that pixel falls outside
- * and the ratio drops below one. Watching the bar itself rather than a
- * spacer above it matters, because the page column puts a gap between every
- * child and a spacer would have shown up as one.
+ * this measures it: the bar sticks at the very top of the window, so the
+ * moment its top edge reaches zero it is stuck, and until then it is not.
+ *
+ * An IntersectionObserver against a viewport shortened by a pixel is the
+ * clever version of this and it did not work in practice. One comparison on
+ * scroll has no threshold semantics to get wrong.
  */
 
 'use client'
@@ -108,13 +108,20 @@ export function SearchPanel({
     const target = bar.current
     if (!target) return
 
-    const observer = new IntersectionObserver(([entry]) => setStuck(entry.intersectionRatio < 1), {
-      threshold: [1],
-      rootMargin: '-1px 0px 0px 0px',
-    })
+    // Half a pixel of slack, because a scrolled page can land on a fraction.
+    const update = () => setStuck(target.getBoundingClientRect().top <= 0.5)
 
-    observer.observe(target)
-    return () => observer.disconnect()
+    // Checked on the next frame rather than here, so the first paint is not
+    // blocked and React is not asked to set state during the effect itself.
+    const frame = requestAnimationFrame(update)
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
   }, [])
 
   function toggle(platform: Platform) {
