@@ -194,8 +194,9 @@ body::before {
            backdrop-blur-2xl backdrop-saturate-150 transition-shadow duration-200 sm:mx-0;
   }
 
+  /* Border stays, so the bar keeps a defined edge; the shadow sits under it. */
   .sticky-bar-stuck {
-    @apply border-b-transparent shadow-2xl shadow-black/50;
+    @apply shadow-2xl shadow-black/50;
   }
 
   /* Two icons, one highlighted. Both are always visible. */
