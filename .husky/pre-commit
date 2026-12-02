@@ -1,0 +1,9 @@
+# Typecheck and lint before every commit.
+#
+# Both run over the whole project rather than staged files only. The project
+# is small enough that this takes a couple of seconds, and a type error in an
+# untouched file is still a broken commit.
+#
+# To commit past a known failure: git commit --no-verify
+
+npm run check

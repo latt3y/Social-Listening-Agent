@@ -1,12 +1,18 @@
 {
-  "name": "assignment",
+  "name": "social-listening-agent",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint src scripts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint",
+    "prepare": "husky",
+    "probe": "tsx scripts/probe.mts",
+    "eval": "tsx scripts/eval.mts",
+    "record": "tsx scripts/record.mts"
   },
   "dependencies": {
     "franc": "^6.2.0",
@@ -23,8 +29,10 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  }
+  },
+  "description": "Finds people publicly discussing a life event and suggests a first message for a person to review."
 }
