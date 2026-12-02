@@ -21,8 +21,16 @@
   --caution-soft: #fdf3e0;
 }
 
+/*
+ * Dark mode arrives two ways, so the block below appears twice.
+ *
+ * The first follows the operating system, but backs off when somebody has
+ * explicitly chosen light in the app. The second is that explicit choice.
+ * CSS has no way to share one block between two selectors, so it is written
+ * out twice; if you change one, change the other.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --background: #0d0d0f;
     --surface: #161619;
     --surface-sunken: #1e1e22;
@@ -37,6 +45,22 @@
     --caution: #fbbf24;
     --caution-soft: #2a2213;
   }
+}
+
+:root[data-theme='dark'] {
+  --background: #0d0d0f;
+  --surface: #161619;
+  --surface-sunken: #1e1e22;
+  --border: #2b2b31;
+  --foreground: #ededf0;
+  --muted: #9a9aa4;
+  --placeholder: #5c5c66;
+  --accent: #ff5a63;
+  --accent-soft: #2a1618;
+  --positive: #4ade80;
+  --positive-soft: #122a1d;
+  --caution: #fbbf24;
+  --caution-soft: #2a2213;
 }
 
 @theme inline {
@@ -117,6 +141,21 @@ body {
   .btn-outline {
     @apply cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs transition
            hover:border-accent;
+  }
+
+  .btn-icon {
+    @apply cursor-pointer rounded-lg border border-border p-2 text-muted transition
+           hover:border-accent hover:text-foreground;
+  }
+
+  .menu {
+    @apply absolute right-0 z-10 mt-1 min-w-40 overflow-hidden rounded-lg border border-border
+           bg-surface py-1 shadow-lg;
+  }
+
+  .menu-item {
+    @apply block w-full cursor-pointer px-3 py-1.5 text-left text-xs transition
+           hover:bg-sunken;
   }
 
   .btn-quiet {

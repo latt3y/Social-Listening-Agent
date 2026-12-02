@@ -25,22 +25,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Funnel, type FunnelStats } from '@/components/Funnel'
 import { LeadCard, type Outcome, type Review } from '@/components/LeadCard'
 import { Pager } from '@/components/Pager'
+import { ExportMenu } from '@/components/ExportMenu'
 import { RunHistory } from '@/components/RunHistory'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
-import { auditStore, downloadAudit, type AuditEntry, type ExportFormat } from '@/lib/review'
+import { auditStore, downloadAudit, type AuditEntry } from '@/lib/review'
 import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
 type Phase = 'idle' | 'collecting' | 'triaging' | 'drafting' | 'done'
 
 const PAGE_SIZE = 5
-
-const EXPORT_FORMATS: Array<{ format: ExportFormat; label: string }> = [
-  { format: 'json', label: 'JSON' },
-  { format: 'csv', label: 'CSV' },
-  { format: 'markdown', label: 'Markdown' },
-]
 
 interface ProviderInfo {
   id: string
@@ -132,6 +128,33 @@ export default function Page() {
     [outcomes, page],
   )
 
+  /**
+   * Keeps a record of the search. Called even when nothing came back, since
+   * "I looked for this and found nobody" is worth remembering too.
+   */
+  async function saveRun(
+    searched: string[],
+    collected: CollectResponse,
+    triagedCount: number,
+    outcomes: Outcome[],
+  ) {
+    const saved: SavedRun = {
+      id: `run-${Date.now()}`,
+      at: new Date().toISOString(),
+      keywords: searched,
+      platforms,
+      market,
+      replay: collected.replay,
+      stats: collected.stats,
+      triaged: triagedCount,
+      outcomes,
+    }
+
+    await runHistory.add(saved)
+    setRuns(await runHistory.all())
+    setActiveRun(saved.id)
+  }
+
   async function runSearch() {
     setPhase('collecting')
     setError(null)
@@ -164,6 +187,7 @@ export default function Page() {
       ])
 
       if (!collected.candidates.length) {
+        await saveRun(list, collected, 0, [])
         setPhase('done')
         return
       }
@@ -189,20 +213,7 @@ export default function Page() {
       setProvider(result.provider)
       setPhase('done')
 
-      const saved: SavedRun = {
-        id: `run-${Date.now()}`,
-        at: new Date().toISOString(),
-        keywords: list,
-        platforms,
-        market,
-        replay: collected.replay,
-        stats: collected.stats,
-        triaged: scored.leads.length,
-        outcomes: result.outcomes,
-      }
-      await runHistory.add(saved)
-      setRuns(await runHistory.all())
-      setActiveRun(saved.id)
+      await saveRun(list, collected, scored.leads.length, result.outcomes)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setPhase('done')
@@ -284,7 +295,10 @@ export default function Page() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Social Listening Agent</h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Social Listening Agent</h1>
+          <ThemeToggle />
+        </div>
         <p className="text-sm text-muted">
           Finds people publicly discussing a life event and suggests a first message. Every
           suggestion is reviewed by a person. This app has no send button.
@@ -382,19 +396,7 @@ export default function Page() {
               {auditEntries.length === 1 ? ' decision' : ' decisions'} recorded in this browser
             </span>
           </span>
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted">Export as</span>
-            {EXPORT_FORMATS.map(({ format, label }) => (
-              <button
-                key={format}
-                type="button"
-                onClick={() => downloadAudit(auditEntries, format)}
-                className="btn-outline"
-              >
-                {label}
-              </button>
-            ))}
-          </span>
+          <ExportMenu onExport={(format) => downloadAudit(auditEntries, format)} />
           <button
             type="button"
             onClick={async () => {
