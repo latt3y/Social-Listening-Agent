@@ -28,13 +28,19 @@ import { Pager } from '@/components/Pager'
 import { RunHistory } from '@/components/RunHistory'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
-import { auditStore, downloadAudit, type AuditEntry } from '@/lib/review'
+import { auditStore, downloadAudit, type AuditEntry, type ExportFormat } from '@/lib/review'
 import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
 type Phase = 'idle' | 'collecting' | 'triaging' | 'drafting' | 'done'
 
 const PAGE_SIZE = 5
+
+const EXPORT_FORMATS: Array<{ format: ExportFormat; label: string }> = [
+  { format: 'json', label: 'JSON' },
+  { format: 'csv', label: 'CSV' },
+  { format: 'markdown', label: 'Markdown' },
+]
 
 interface ProviderInfo {
   id: string
@@ -376,13 +382,19 @@ export default function Page() {
               {auditEntries.length === 1 ? ' decision' : ' decisions'} recorded in this browser
             </span>
           </span>
-          <button
-            type="button"
-            onClick={() => downloadAudit(auditEntries)}
-            className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
-          >
-            Export audit log
-          </button>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="text-muted">Export as</span>
+            {EXPORT_FORMATS.map(({ format, label }) => (
+              <button
+                key={format}
+                type="button"
+                onClick={() => downloadAudit(auditEntries, format)}
+                className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
+              >
+                {label}
+              </button>
+            ))}
+          </span>
           <button
             type="button"
             onClick={async () => {

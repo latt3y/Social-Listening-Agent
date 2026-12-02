@@ -117,7 +117,7 @@ export function SearchPanel({
         <p className="text-xs text-muted">One per line. Multi-word lines are matched as a phrase.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1.35fr]">
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">Platforms</legend>
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -153,7 +153,7 @@ export function SearchPanel({
             id="market"
             value={market}
             onChange={(e) => onMarket(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
+            className="w-full rounded-lg border border-border bg-background py-2 pl-3 pr-9 text-sm
                        focus:outline-none focus:ring-2 focus:ring-accent/40"
           >
             {MARKETS.map((m) => (
