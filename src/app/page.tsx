@@ -82,9 +82,9 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 export default function Page() {
-  const [keywords, setKeywords] = useState(
-    'got the keys\nfirst paying customer\njust had a baby\nmy dad passed away',
-  )
+  // Starts empty so the example text in the box is actually visible. The
+  // preset buttons above it are how you fill it in quickly.
+  const [keywords, setKeywords] = useState('')
   const [platforms, setPlatforms] = useState<Platform[]>(['bluesky', 'hackernews', 'mastodon'])
   const [market, setMarket] = useState(DEFAULT_MARKET)
 
@@ -372,7 +372,9 @@ export default function Page() {
         <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
           <span>
             <span className="font-medium">{auditEntries.length}</span>
-            <span className="text-muted"> decisions recorded in this browser</span>
+            <span className="text-muted">
+              {auditEntries.length === 1 ? ' decision' : ' decisions'} recorded in this browser
+            </span>
           </span>
           <button
             type="button"
