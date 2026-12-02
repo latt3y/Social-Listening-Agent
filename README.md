@@ -108,6 +108,95 @@ Only 15 of 103 keyword matches are real leads. Three findings from labelling:
 That is the argument for the model stage, and the harness makes it earn its
 place rather than be assumed into the design.
 
+## What is in here
+
+About 3,100 lines of source. The shape follows the pipeline: collect, filter,
+score, draft, review.
+
+```
+                keywords in                          a person decides
+                     │                                      ▲
+                     ▼                                      │
+  ┌──────────┐  ┌─────────┐  ┌────────┐  ┌───────┐  ┌──────────────┐
+  │ sources  │─▶│  rules  │─▶│ triage │─▶│ draft │─▶│ review queue │
+  │ 4 APIs   │  │  free   │  │ model  │  │ model │  │  no sending  │
+  └──────────┘  └─────────┘  └────────┘  └───────┘  └──────────────┘
+       ▲             ▲            ▲          ▲              │
+       │             │            │          │              ▼
+   platform      patterns     prompts    markets.ts    audit log
+   adapters      per event   few-shot    per market    localStorage
+
+src/
+├── app/
+│   ├── page.tsx                296  drives the three steps, holds queue state
+│   ├── layout.tsx               20
+│   ├── globals.css              63  theme tokens, light and dark
+│   └── api/
+│       ├── collect/route.ts     49  step 1  search and filter   (no model)
+│       ├── triage/route.ts      34  step 2  score candidates
+│       └── draft/route.ts       31  step 3  suggest messages
+│
+├── components/
+│   ├── LeadCard.tsx            211  the post, the signal, the editable draft
+│   ├── SearchPanel.tsx         182  keywords, platforms, market selector
+│   ├── Funnel.tsx               75  how many survive each stage, and why not
+│   └── Pager.tsx                70  five leads at a time
+│
+└── lib/
+    ├── types.ts                 77  RawPost → Candidate → Lead → Draft
+    ├── markets.ts              139  jurisdiction rules as plain data
+    ├── schemas.ts               64  request validation for the three routes
+    ├── review.ts                84  audit log behind a storage-agnostic port
+    ├── format.ts                26
+    │
+    ├── sources/                      collect only, never judge
+    │   ├── types.ts             23  the Source interface
+    │   ├── index.ts             98  registry; parallel, degrades per platform
+    │   ├── reddit.ts           115  OAuth, the only one needing credentials
+    │   ├── bluesky.ts           76  AT Protocol, no auth
+    │   ├── hackernews.ts        73  Algolia, no auth
+    │   ├── mastodon.ts          79  public hashtag timeline, no auth
+    │   └── http.ts              73  timeouts, honest User-Agent, HTML strip
+    │
+    ├── rules/                        the free 85% of the work
+    │   ├── index.ts            131  dedupe, recency, language, per-sentence match
+    │   └── patterns.ts          93  keywords and cautions, as data
+    │
+    ├── pipeline/
+    │   ├── triage.ts           126  batched scoring, tolerant of failures
+    │   └── draft.ts            104  market gates run before the model is called
+    │
+    ├── llm/                          one method, three providers
+    │   ├── types.ts             38  the Provider interface
+    │   ├── index.ts             48  picks a provider per stage
+    │   ├── prompts.ts          116  triage few-shot, market-aware drafting
+    │   ├── groq.ts              90  free tier, 429 retry, reasoning effort
+    │   ├── ollama.ts            59  local models
+    │   ├── fixtures.ts          52  replays recorded answers  (the default)
+    │   └── record.ts            37  saves a live run for replay
+    │
+    └── fixtures/
+        ├── llm.json                 70 cached model responses
+        └── posts.json              91 recorded posts
+
+eval/
+└── labelled.json                    103 real posts, 15 hand-labelled as leads
+
+scripts/
+├── eval.mts                    134  scores rules vs rules+strict vs model
+├── record.mts                   72  one live run, saved as fixtures
+└── probe.mts                    42  are the adapters still talking to the APIs
+
+README.md                       162  how to run it, and why it is built this way
+WRITEUP.md                      109  decisions, next steps, where AI got it wrong
+.env.example                     43  every value has a free tier
+```
+
+Three things the layout is trying to say. Adapters cannot judge, because they
+only produce a `RawPost`. The model cannot be reached without passing the
+free rule filter first. And nothing in `components/` can send anything,
+because no send path exists to call.
+
 ## Configuration
 
 | Variable | Default | What it does |
