@@ -24,6 +24,12 @@
  * presets, the box, and the button — stick to the top of the window as you
  * scroll the queue, so you can change the search without scrolling back. The
  * settings you pick once and leave alone sit in a panel underneath.
+ *
+ * Those two parts are returned as siblings rather than wrapped in anything,
+ * and that is load-bearing. A sticky element only stays stuck while its
+ * containing block is still on screen, so wrapping these in a short section
+ * made the bar unstick the moment you scrolled past the search area. As
+ * direct children of the page column it stays put for the whole queue.
  */
 
 'use client'
@@ -94,8 +100,8 @@ export function SearchPanel({
   }
 
   return (
-    <section className="space-y-4">
-      <div className="sticky-bar space-y-3">
+    <>
+      <div data-enter className="sticky-bar space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted">Try</span>
           {SUGGESTIONS.map((suggestion) => (
@@ -137,7 +143,7 @@ export function SearchPanel({
         </button>
       </div>
 
-      <div className="panel space-y-4">
+      <div data-enter className="panel space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">
@@ -195,6 +201,6 @@ export function SearchPanel({
           </p>
         </div>
       </div>
-    </section>
+    </>
   )
 }

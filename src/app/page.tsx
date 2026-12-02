@@ -349,18 +349,16 @@ export default function Page() {
             </p>
           </header>
 
-          <div data-enter>
-            <SearchPanel
-              keywords={keywords}
-              platforms={platforms}
-              market={market}
-              running={running}
-              onKeywords={setKeywords}
-              onPlatforms={setPlatforms}
-              onMarket={setMarket}
-              onRun={runSearch}
-            />
-          </div>
+          <SearchPanel
+            keywords={keywords}
+            platforms={platforms}
+            market={market}
+            running={running}
+            onKeywords={setKeywords}
+            onPlatforms={setPlatforms}
+            onMarket={setMarket}
+            onRun={runSearch}
+          />
 
           {replay ? (
             <p className="note text-xs text-muted">

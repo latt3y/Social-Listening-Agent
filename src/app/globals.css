@@ -22,6 +22,7 @@
    */
   --glass: rgb(252 252 251 / 0.74);
   --glass-strong: rgb(252 252 251 / 0.88);
+  --sticky: rgb(246 246 243 / 0.95);
   --glass-edge: rgb(36 36 43 / 0.12);
   --glow-one: rgb(216 30 41 / 0.07);
   --glow-two: rgb(90 120 220 / 0.07);
@@ -53,6 +54,7 @@
     --placeholder: #5c5c66;
     --glass: rgb(26 26 30 / 0.58);
     --glass-strong: rgb(22 22 26 / 0.8);
+    --sticky: rgb(16 16 19 / 0.95);
     --glass-edge: rgb(255 255 255 / 0.08);
     --glow-one: rgb(255 90 99 / 0.1);
     --glow-two: rgb(90 120 220 / 0.1);
@@ -76,6 +78,7 @@
   --placeholder: #5c5c66;
   --glass: rgb(26 26 30 / 0.58);
   --glass-strong: rgb(22 22 26 / 0.8);
+  --sticky: rgb(16 16 19 / 0.95);
   --glass-edge: rgb(255 255 255 / 0.08);
   --glow-one: rgb(255 90 99 / 0.1);
   --glow-two: rgb(90 120 220 / 0.1);
@@ -98,6 +101,7 @@
   --color-placeholder: var(--placeholder);
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
+  --color-sticky: var(--sticky);
   --color-glass-edge: var(--glass-edge);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
@@ -174,9 +178,14 @@ body::before {
    * than the panels so the cards passing underneath stay unreadable rather
    * than showing through as ghostly text.
    */
+  /*
+   * Opaque enough that cards sliding underneath do not read through it, and
+   * carrying a shadow so the boundary is obvious. The glass look survives
+   * because the blur still picks up the colour behind the page.
+   */
   .sticky-bar {
-    @apply sticky top-0 z-20 -mx-4 rounded-xl border border-glass-edge bg-glass-strong px-4 py-4
-           backdrop-blur-2xl backdrop-saturate-150 sm:mx-0;
+    @apply sticky top-0 z-20 -mx-4 rounded-xl border border-glass-edge bg-sticky px-4 py-4
+           shadow-lg shadow-black/10 backdrop-blur-2xl backdrop-saturate-150 sm:mx-0;
   }
 
   /* Two icons, one highlighted. Both are always visible. */
