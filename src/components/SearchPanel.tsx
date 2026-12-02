@@ -30,10 +30,21 @@
  * containing block is still on screen, so wrapping these in a short section
  * made the bar unstick the moment you scrolled past the search area. As
  * direct children of the page column it stays put for the whole queue.
+ *
+ * The bar grows a shadow once it is stuck and loses it again at rest, since
+ * a shadow on something sitting flush with the page claims a depth that is
+ * not there. CSS cannot tell whether a sticky element is currently stuck, so
+ * an IntersectionObserver watches the bar against a viewport shortened by
+ * one pixel at the top. In the normal flow the bar fits inside that box and
+ * reports as fully visible; the moment it sticks, that pixel falls outside
+ * and the ratio drops below one. Watching the bar itself rather than a
+ * spacer above it matters, because the page column puts a gap between every
+ * child and a spacer would have shown up as one.
  */
 
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { MARKETS, getMarket } from '@/lib/markets'
 import { EVENT_LABELS, PLATFORMS, type Platform } from '@/lib/types'
 
@@ -90,6 +101,21 @@ export function SearchPanel({
   onRun,
 }: Props) {
   const selected = getMarket(market)
+  const bar = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+
+  useEffect(() => {
+    const target = bar.current
+    if (!target) return
+
+    const observer = new IntersectionObserver(([entry]) => setStuck(entry.intersectionRatio < 1), {
+      threshold: [1],
+      rootMargin: '-1px 0px 0px 0px',
+    })
+
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
 
   function toggle(platform: Platform) {
     onPlatforms(
@@ -101,7 +127,11 @@ export function SearchPanel({
 
   return (
     <>
-      <div data-enter className="sticky-bar space-y-3">
+      <div
+        ref={bar}
+        data-enter
+        className={`sticky-bar space-y-3 ${stuck ? 'sticky-bar-stuck' : ''}`}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted">Try</span>
           {SUGGESTIONS.map((suggestion) => (
