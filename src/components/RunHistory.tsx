@@ -24,7 +24,7 @@ export function RunHistory({ runs, activeId, onRestore, onRemove }: Props) {
   if (!runs.length) return null
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4 space-y-2">
+    <section className="panel space-y-2">
       <h2 className="text-sm font-medium">
         Previous runs
         <span className="font-normal text-muted"> · saved in this browser</span>
@@ -43,14 +43,14 @@ export function RunHistory({ runs, activeId, onRestore, onRemove }: Props) {
             </span>
 
             {run.id === activeId ? (
-              <span className="rounded bg-accent-soft px-2 py-0.5 font-medium text-accent">
+              <span className="tag bg-accent-soft text-accent">
                 showing
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => onRestore(run)}
-                className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
+                className="btn-outline"
               >
                 Open
               </button>
@@ -59,7 +59,7 @@ export function RunHistory({ runs, activeId, onRestore, onRemove }: Props) {
             <button
               type="button"
               onClick={() => onRemove(run.id)}
-              className="rounded-lg border border-border px-2.5 py-1.5 text-muted hover:border-accent"
+              className="btn-quiet px-2.5"
               aria-label={`Delete run from ${timeAgo(run.at)}`}
             >
               Delete

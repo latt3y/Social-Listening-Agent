@@ -309,7 +309,7 @@ export default function Page() {
       <RunHistory runs={runs} activeId={activeRun} onRestore={restore} onRemove={removeRun} />
 
       {replay ? (
-        <p className="rounded-lg border border-border bg-sunken px-3 py-2 text-xs text-muted">
+        <p className="note text-xs text-muted">
           Replaying a recorded run, so this costs nothing and needs no API key. The rules,
           scoring, market logic and review queue are all real; only the model answers are
           replayed. Add a Groq key to search the platforms live.
@@ -325,13 +325,13 @@ export default function Page() {
       ) : null}
 
       {error ? (
-        <p className="rounded-lg border border-accent bg-accent-soft px-3 py-2 text-sm text-accent">
+        <p className="note border-accent bg-accent-soft text-sm text-accent">
           {error}
         </p>
       ) : null}
 
       {notices.length ? (
-        <ul className="rounded-lg border border-border bg-sunken px-3 py-2 text-xs text-muted space-y-0.5">
+        <ul className="note text-xs text-muted space-y-0.5">
           {notices.map((n) => (
             <li key={n}>· {n}</li>
           ))}
@@ -375,7 +375,7 @@ export default function Page() {
       ) : null}
 
       {auditEntries.length ? (
-        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
+        <section className="panel flex flex-wrap items-center gap-3 py-3 text-xs">
           <span>
             <span className="font-medium">{auditEntries.length}</span>
             <span className="text-muted">
@@ -389,7 +389,7 @@ export default function Page() {
                 key={format}
                 type="button"
                 onClick={() => downloadAudit(auditEntries, format)}
-                className="rounded-lg border border-border px-3 py-1.5 hover:border-accent"
+                className="btn-outline"
               >
                 {label}
               </button>
@@ -401,7 +401,7 @@ export default function Page() {
               await auditLog.clear()
               setAuditEntries([])
             }}
-            className="rounded-lg border border-border px-3 py-1.5 text-muted hover:border-accent"
+            className="btn-quiet"
           >
             Clear
           </button>

@@ -38,7 +38,7 @@ interface StepProps {
 
 function Step({ label, value, note }: StepProps) {
   return (
-    <div className="flex-1 min-w-28 rounded-lg border border-border bg-surface px-3 py-2">
+    <div className="stat">
       <div className="text-xs uppercase tracking-wide text-muted">{label}</div>
       <div className="text-2xl font-semibold tabular-nums">{value ?? '—'}</div>
       {note ? <div className="text-xs text-muted">{note}</div> : null}
@@ -62,7 +62,7 @@ export function Funnel({ stats, triaged, drafted, blocked }: Props) {
       </div>
 
       {reasons.length > 0 && (
-        <div className="rounded-lg border border-border bg-sunken px-3 py-2">
+        <div className="note">
           <button
             type="button"
             onClick={() => setOpen(!open)}

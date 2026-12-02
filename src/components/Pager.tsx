@@ -33,8 +33,7 @@ export function Pager({ page, pageCount, total, pageSize, onPage }: Props) {
           type="button"
           onClick={() => onPage(page - 1)}
           disabled={page === 0}
-          className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent
-                     disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-border"
+          className="btn-page"
         >
           Previous
         </button>
@@ -45,11 +44,7 @@ export function Pager({ page, pageCount, total, pageSize, onPage }: Props) {
             type="button"
             onClick={() => onPage(i)}
             aria-current={i === page ? 'page' : undefined}
-            className={`rounded-lg border px-3 py-1.5 text-xs tabular-nums transition ${
-              i === page
-                ? 'border-accent bg-accent-soft text-accent font-medium'
-                : 'border-border text-muted hover:border-accent hover:text-foreground'
-            }`}
+            className={i === page ? 'chip-on tabular-nums' : 'btn-page text-muted'}
           >
             {i + 1}
           </button>
@@ -59,8 +54,7 @@ export function Pager({ page, pageCount, total, pageSize, onPage }: Props) {
           type="button"
           onClick={() => onPage(page + 1)}
           disabled={page >= pageCount - 1}
-          className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent
-                     disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-border"
+          className="btn-page"
         >
           Next
         </button>

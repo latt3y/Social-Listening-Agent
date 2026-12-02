@@ -84,7 +84,7 @@ export function SearchPanel({
   }
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4 space-y-4">
+    <section className="panel space-y-4">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
           <span className="text-xs text-muted">Try</span>
@@ -93,8 +93,7 @@ export function SearchPanel({
               key={suggestion.label}
               type="button"
               onClick={() => onKeywords(suggestion.keywords.join('\n'))}
-              className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted
-                         transition hover:border-accent hover:text-accent"
+              className="chip-preset"
             >
               {suggestion.label}
             </button>
@@ -110,14 +109,12 @@ export function SearchPanel({
           onChange={(e) => onKeywords(e.target.value)}
           rows={3}
           placeholder={'e.g just had a baby\nclosing on our house\nstarting a business'}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
-                     placeholder:text-placeholder
-                     focus:outline-none focus:ring-2 focus:ring-accent/40"
+          className="field"
         />
         <p className="text-xs text-muted">One per line. Multi-word lines are matched as a phrase.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_1.35fr]">
+      <div className="grid gap-4 sm:grid-cols-2">
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">Platforms</legend>
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -129,20 +126,14 @@ export function SearchPanel({
                   type="button"
                   onClick={() => toggle(platform)}
                   aria-pressed={on}
-                  className={`rounded-full border px-3 py-1 text-xs transition ${
-                    on
-                      ? 'border-accent bg-accent-soft text-accent font-medium'
-                      : 'border-border text-muted hover:text-foreground'
-                  }`}
+                  className={on ? 'chip-on' : 'chip-off'}
                 >
                   {PLATFORM_LABELS[platform]}
                 </button>
               )
             })}
           </div>
-          <p className="text-xs text-muted pt-1">
-            Reddit needs free API credentials. The rest need none.
-          </p>
+          <p className="text-xs text-muted pt-1">Reddit needs free credentials.</p>
         </fieldset>
 
         <div className="space-y-1.5">
@@ -153,8 +144,7 @@ export function SearchPanel({
             id="market"
             value={market}
             onChange={(e) => onMarket(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background py-2 pl-3 pr-9 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="field-select"
           >
             {MARKETS.map((m) => (
               <option key={m.id} value={m.id}>
@@ -165,7 +155,7 @@ export function SearchPanel({
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-sunken px-3 py-2.5 text-xs space-y-1.5">
+      <div className="note py-2.5 text-xs space-y-1.5">
         <p className="text-muted">{selected.notes}</p>
         <p>
           <span className="text-muted">Outreach allowed for: </span>
@@ -183,8 +173,7 @@ export function SearchPanel({
         type="button"
         onClick={onRun}
         disabled={running || !keywords.trim() || platforms.length === 0}
-        className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white
-                   transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="btn-block"
       >
         {running ? 'Running…' : 'Find people'}
       </button>

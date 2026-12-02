@@ -46,10 +46,10 @@ interface Props {
   onReview: (decision: ReviewDecision, message: string) => void
 }
 
-const TONE_CLASS = {
-  strong: 'bg-positive-soft text-positive',
-  medium: 'bg-caution-soft text-caution',
-  weak: 'bg-sunken text-muted',
+const SCORE_TAG = {
+  strong: 'tag bg-positive-soft text-positive',
+  medium: 'tag bg-caution-soft text-caution',
+  weak: 'tag bg-sunken text-muted',
 } as const
 
 const DECISION_LABEL: Record<ReviewDecision, string> = {
@@ -78,12 +78,10 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
 
   return (
     <article
-      className={`rounded-xl border bg-surface p-4 space-y-3 transition ${
-        review ? 'border-border opacity-60' : 'border-border'
-      }`}
+      className={`panel space-y-3 transition ${review ? 'opacity-60' : ''}`}
     >
       <header className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded bg-sunken px-1.5 py-0.5 font-medium">{lead.platform}</span>
+        <span className="tag bg-sunken">{lead.platform}</span>
         <a
           href={lead.authorUrl}
           target="_blank"
@@ -96,24 +94,18 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
         <span className="text-muted">{timeAgo(lead.createdAt)}</span>
         <span className="ml-auto flex items-center gap-2">
           {lead.triage.sensitive ? (
-            <span className="rounded bg-caution-soft px-1.5 py-0.5 text-caution font-medium">
-              sensitive
-            </span>
+            <span className="tag bg-caution-soft text-caution">sensitive</span>
           ) : null}
-          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent font-medium">
+          <span className="tag bg-accent-soft text-accent">
             {EVENT_LABELS[lead.triage.event]}
           </span>
-          <span
-            className={`rounded px-1.5 py-0.5 font-semibold tabular-nums ${
-              TONE_CLASS[scoreTone(lead.triage.score)]
-            }`}
-          >
+          <span className={`${SCORE_TAG[scoreTone(lead.triage.score)]} tabular-nums`}>
             {lead.triage.score}
           </span>
         </span>
       </header>
 
-      <blockquote className="rounded-lg border-l-2 border-border bg-sunken px-3 py-2 text-sm whitespace-pre-wrap">
+      <blockquote className="quote">
         {text.length > 600 ? `${text.slice(0, 600)}…` : text}
       </blockquote>
 
@@ -138,7 +130,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
       </div>
 
       {blocked ? (
-        <p className="rounded-lg border border-border bg-sunken px-3 py-2 text-xs">
+        <p className="note text-xs">
           <span className="font-medium">No message drafted. </span>
           <span className="text-muted">{blocked}</span>
         </p>
@@ -150,8 +142,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
             value={message}
             onChange={(e) => onMessage(e.target.value)}
             rows={3}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="field"
           />
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="tabular-nums">{wordCount(message)} words</span>
@@ -178,7 +169,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
             <button
               type="button"
               onClick={approve}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+              className="btn-accent"
             >
               Approve and copy
             </button>
@@ -186,21 +177,21 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
               href={lead.authorUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent"
+              className="btn-outline"
             >
               Open their profile
             </a>
             <button
               type="button"
               onClick={() => onReview('rejected', message)}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent"
+              className="btn-outline"
             >
               Reject
             </button>
             <button
               type="button"
               onClick={() => onReview('skipped', message)}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:border-accent"
+              className="btn-quiet"
             >
               Skip
             </button>
