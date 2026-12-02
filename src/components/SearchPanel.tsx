@@ -121,7 +121,9 @@ export function SearchPanel({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">Platforms</legend>
+          <legend className="text-sm font-medium">
+            Platforms <span className="font-normal text-muted">· click to toggle</span>
+          </legend>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {PLATFORMS.map((platform) => {
               const on = platforms.includes(platform)
@@ -141,7 +143,7 @@ export function SearchPanel({
           <p className="text-xs text-muted pt-1">Reddit needs free credentials.</p>
         </fieldset>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 sm:ml-auto sm:w-56">
           <label htmlFor="market" className="block text-sm font-medium">
             Market
           </label>
@@ -149,7 +151,7 @@ export function SearchPanel({
             id="market"
             value={market}
             onChange={(e) => onMarket(e.target.value)}
-            className="field-select max-w-56"
+            className="field-select"
           >
             {MARKETS.map((m) => (
               <option key={m.id} value={m.id}>

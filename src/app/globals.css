@@ -97,49 +97,63 @@ body {
            focus:outline-none focus:ring-2 focus:ring-accent/40;
   }
 
+  /*
+   * The arrow is drawn here rather than left to the browser. A native select
+   * pins its arrow hard against the right edge and ignores padding, so the
+   * native one is switched off and this chevron is placed with room around it.
+   * Its grey is fixed, because a background image cannot read currentColor,
+   * and this one sits acceptably on both the light and dark surfaces.
+   */
   .field-select {
-    @apply w-full rounded-lg border border-border bg-background py-2 pl-3 pr-9 text-sm
+    @apply w-full cursor-pointer appearance-none rounded-lg border border-border bg-background
+           py-2 pl-3 pr-10 text-sm
            focus:outline-none focus:ring-2 focus:ring-accent/40;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9aa4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem 1rem;
   }
 
   .btn-outline {
-    @apply rounded-lg border border-border px-3 py-1.5 text-xs transition hover:border-accent;
-  }
-
-  .btn-quiet {
-    @apply rounded-lg border border-border px-3 py-1.5 text-xs text-muted transition
+    @apply cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs transition
            hover:border-accent;
   }
 
+  .btn-quiet {
+    @apply cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-muted
+           transition hover:border-accent;
+  }
+
   .btn-accent {
-    @apply rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition
-           hover:opacity-90;
+    @apply cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white
+           transition hover:opacity-90;
   }
 
   .btn-block {
-    @apply w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition
-           hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply w-full cursor-pointer rounded-lg bg-accent px-4 py-2.5 text-sm font-medium
+           text-white transition hover:opacity-90
+           disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-page {
-    @apply rounded-lg border border-border px-3 py-1.5 text-xs tabular-nums transition
-           hover:border-accent
+    @apply cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs tabular-nums
+           transition hover:border-accent
            disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border;
   }
 
   .chip-off {
-    @apply rounded-full border border-border px-3 py-1 text-xs text-muted transition
-           hover:text-foreground;
+    @apply cursor-pointer rounded-full border border-border px-3 py-1 text-xs text-muted
+           transition hover:border-accent hover:text-foreground;
   }
 
   .chip-on {
-    @apply rounded-full border border-accent bg-accent-soft px-3 py-1 text-xs font-medium
-           text-accent transition;
+    @apply cursor-pointer rounded-full border border-accent bg-accent-soft px-3 py-1 text-xs
+           font-medium text-accent transition;
   }
 
   .chip-preset {
-    @apply rounded-full border border-border px-2.5 py-0.5 text-xs text-muted transition
-           hover:border-accent hover:text-accent;
+    @apply cursor-pointer rounded-full border border-border px-2.5 py-0.5 text-xs text-muted
+           transition hover:border-accent hover:text-accent;
   }
 
   .tag {
