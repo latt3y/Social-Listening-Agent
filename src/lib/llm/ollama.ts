@@ -15,8 +15,12 @@ function baseUrl(): string {
   return (process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434').replace(/\/$/, '')
 }
 
+interface ChatMessage {
+  content?: string
+}
+
 interface ChatResponse {
-  message?: { content?: string }
+  message?: ChatMessage
 }
 
 export function ollamaProvider(model = process.env.OLLAMA_MODEL ?? DEFAULT_MODEL): Provider {

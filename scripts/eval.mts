@@ -20,6 +20,12 @@ import { join } from 'node:path'
 import { triage } from '../src/lib/pipeline/triage'
 import type { Candidate, LifeEvent, RuleResult } from '../src/lib/types'
 
+interface Label {
+  lead: boolean
+  event: LifeEvent
+  tag: string
+}
+
 interface Labelled {
   id: string
   platform: string
@@ -28,7 +34,7 @@ interface Labelled {
   body: string
   createdAt: string
   rules: RuleResult
-  label: { lead: boolean; event: LifeEvent; tag: string }
+  label: Label
 }
 
 const MIN_SCORE = 50

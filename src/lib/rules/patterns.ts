@@ -11,7 +11,17 @@
 
 import type { LifeEvent } from '../types'
 
-export const EVENT_PATTERNS: Array<{ event: LifeEvent; patterns: RegExp[] }> = [
+export interface EventPattern {
+  event: LifeEvent
+  patterns: RegExp[]
+}
+
+export interface Caution {
+  label: string
+  pattern: RegExp
+}
+
+export const EVENT_PATTERNS: EventPattern[] = [
   {
     event: 'new_baby',
     patterns: [
@@ -67,7 +77,7 @@ export const EVENT_PATTERNS: Array<{ event: LifeEvent; patterns: RegExp[] }> = [
   },
 ]
 
-export const CAUTIONS: Array<{ label: string; pattern: RegExp }> = [
+export const CAUTIONS: Caution[] = [
   {
     label: 'negation',
     pattern: /\b(not|never|no longer|isn'?t|aren'?t|don'?t|won'?t|didn'?t|can'?t)\b/i,

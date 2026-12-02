@@ -27,6 +27,34 @@ interface ProviderInfo {
   model: string
 }
 
+interface ApiFailure {
+  platform: string
+  message: string
+}
+
+interface ApiSkipped {
+  platform: string
+  reason: string
+}
+
+interface CollectResponse {
+  candidates: Candidate[]
+  stats: FunnelStats
+  errors: ApiFailure[]
+  skipped: ApiSkipped[]
+  replay: boolean
+}
+
+interface TriageResponse {
+  leads: Lead[]
+  provider: ProviderInfo
+}
+
+interface DraftResponse {
+  outcomes: Outcome[]
+  provider: ProviderInfo
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
@@ -96,13 +124,11 @@ export default function Page() {
       .filter(Boolean)
 
     try {
-      const collected = await post<{
-        candidates: Candidate[]
-        stats: FunnelStats
-        errors: Array<{ platform: string; message: string }>
-        skipped: Array<{ platform: string; reason: string }>
-        replay: boolean
-      }>('/api/collect', { keywords: list, platforms, market })
+      const collected = await post<CollectResponse>('/api/collect', {
+        keywords: list,
+        platforms,
+        market,
+      })
 
       setStats(collected.stats)
       setReplay(collected.replay)
@@ -117,14 +143,14 @@ export default function Page() {
       }
 
       setPhase('triaging')
-      const scored = await post<{ leads: Lead[]; provider: ProviderInfo }>('/api/triage', {
+      const scored = await post<TriageResponse>('/api/triage', {
         candidates: collected.candidates,
       })
       setTriaged(scored.leads.length)
       setProvider(scored.provider)
 
       setPhase('drafting')
-      const result = await post<{ outcomes: Outcome[]; provider: ProviderInfo }>('/api/draft', {
+      const result = await post<DraftResponse>('/api/draft', {
         leads: scored.leads.filter((lead) => lead.triage.event !== 'none').slice(0, 25),
         market,
       })

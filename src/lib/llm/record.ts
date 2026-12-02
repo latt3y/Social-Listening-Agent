@@ -13,9 +13,11 @@ import type { Completion, Provider } from './types'
 
 const FILE = join(process.cwd(), 'src', 'fixtures', 'llm.json')
 
-function read(): Record<string, string> {
+type RecordedResponses = Record<string, string>
+
+function read(): RecordedResponses {
   try {
-    return JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, string>
+    return JSON.parse(readFileSync(FILE, 'utf8')) as RecordedResponses
   } catch {
     return {}
   }

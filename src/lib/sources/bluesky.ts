@@ -17,12 +17,24 @@ import { cutoff, getJson, phrase } from './http'
 
 const API = 'https://api.bsky.app/xrpc/app.bsky.feed.searchPosts'
 
-interface SearchResponse {
-  posts: Array<{
-    uri: string
-    author: { handle: string; displayName?: string }
-    record: { text: string; createdAt: string }
-  }>
+interface BlueskyAuthor {
+  handle: string
+  displayName?: string
+}
+
+interface BlueskyRecord {
+  text: string
+  createdAt: string
+}
+
+interface BlueskyPost {
+  uri: string
+  author: BlueskyAuthor
+  record: BlueskyRecord
+}
+
+interface BlueskySearchResponse {
+  posts: BlueskyPost[]
 }
 
 function rkey(uri: string): string {
@@ -49,7 +61,7 @@ export const bluesky: Source = {
       url.searchParams.set('limit', String(Math.min(perKeyword, 100)))
       url.searchParams.set('sort', 'latest')
 
-      const data = await getJson<SearchResponse>('bluesky', url.toString())
+      const data = await getJson<BlueskySearchResponse>('bluesky', url.toString())
 
       for (const post of data.posts) {
         const id = rkey(post.uri)

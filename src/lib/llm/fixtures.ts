@@ -18,7 +18,9 @@ import recorded from '@/fixtures/llm.json'
 import type { Completion, Provider } from './types'
 import { ProviderError } from './types'
 
-const responses = recorded as Record<string, string>
+type RecordedResponses = Record<string, string>
+
+const responses = recorded as RecordedResponses
 
 export function key(system: string, user: string): string {
   return createHash('sha256').update(`${system}\n--\n${user}`).digest('hex').slice(0, 16)

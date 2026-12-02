@@ -12,13 +12,18 @@ import type { RawPost } from '../types'
 import type { Query, Source } from './types'
 import { cutoff, getJson, stripHtml } from './http'
 
-interface Status {
+interface MastodonAccount {
+  acct: string
+  url: string
+}
+
+interface MastodonStatus {
   id: string
   created_at: string
   content: string
   url: string
   sensitive: boolean
-  account: { acct: string; url: string }
+  account: MastodonAccount
 }
 
 function instance(): string {
@@ -50,7 +55,7 @@ export const mastodon: Source = {
       const url = new URL(`${instance()}/api/v1/timelines/tag/${encodeURIComponent(tag)}`)
       url.searchParams.set('limit', String(Math.min(perKeyword, 40)))
 
-      const statuses = await getJson<Status[]>('mastodon', url.toString())
+      const statuses = await getJson<MastodonStatus[]>('mastodon', url.toString())
 
       for (const status of statuses) {
         const createdAt = new Date(status.created_at)

@@ -26,7 +26,12 @@ interface Props {
   onRun: () => void
 }
 
-const SUGGESTIONS: Array<{ label: string; keywords: string[] }> = [
+interface Suggestion {
+  label: string
+  keywords: string[]
+}
+
+const SUGGESTIONS: Suggestion[] = [
   {
     label: 'A new baby',
     keywords: ['just had a baby', 'we welcomed our', 'gave birth'],

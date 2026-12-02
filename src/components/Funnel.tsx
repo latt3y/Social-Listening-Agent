@@ -24,7 +24,13 @@ interface Props {
   blocked: number | null
 }
 
-function Step({ label, value, note }: { label: string; value: number | null; note?: string }) {
+interface StepProps {
+  label: string
+  value: number | null
+  note?: string
+}
+
+function Step({ label, value, note }: StepProps) {
   return (
     <div className="flex-1 min-w-28 rounded-lg border border-border bg-surface px-3 py-2">
       <div className="text-xs uppercase tracking-wide text-muted">{label}</div>

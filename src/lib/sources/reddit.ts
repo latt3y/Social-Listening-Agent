@@ -19,24 +19,35 @@ interface TokenResponse {
   expires_in: number
 }
 
-interface Listing {
-  data: {
-    children: Array<{
-      data: {
-        id: string
-        author: string
-        permalink: string
-        title: string
-        selftext: string
-        created_utc: number
-        subreddit: string
-        over_18: boolean
-      }
-    }>
-  }
+interface RedditPost {
+  id: string
+  author: string
+  permalink: string
+  title: string
+  selftext: string
+  created_utc: number
+  subreddit: string
+  over_18: boolean
 }
 
-let cachedToken: { value: string; expiresAt: number } | null = null
+interface RedditChild {
+  data: RedditPost
+}
+
+interface RedditListingData {
+  children: RedditChild[]
+}
+
+interface RedditListing {
+  data: RedditListingData
+}
+
+interface CachedToken {
+  value: string
+  expiresAt: number
+}
+
+let cachedToken: CachedToken | null = null
 
 async function getToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
@@ -89,7 +100,7 @@ export const reddit: Source = {
     url.searchParams.set('t', maxAgeDays <= 7 ? 'week' : 'month')
     url.searchParams.set('type', 'link')
 
-    const listing = await getJson<Listing>('reddit', url.toString(), {
+    const listing = await getJson<RedditListing>('reddit', url.toString(), {
       headers: { Authorization: `Bearer ${token}` },
     })
 

@@ -19,9 +19,15 @@ import { useState } from 'react'
 import { scoreTone, timeAgo, words } from '@/lib/format'
 import { EVENT_LABELS, type Lead, type ReviewDecision } from '@/lib/types'
 
+export interface DraftSummary {
+  message: string
+  constraints: string[]
+  model: string
+}
+
 export interface Outcome {
   lead: Lead
-  draft: { message: string; constraints: string[]; model: string } | null
+  draft: DraftSummary | null
   blocked: string | null
 }
 

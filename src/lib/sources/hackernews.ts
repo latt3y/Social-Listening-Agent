@@ -15,15 +15,17 @@ import { cutoff, getJson, phrase, stripHtml } from './http'
 
 const API = 'https://hn.algolia.com/api/v1/search_by_date'
 
-interface SearchResponse {
-  hits: Array<{
-    objectID: string
-    author: string
-    title: string | null
-    story_text: string | null
-    comment_text: string | null
-    created_at_i: number
-  }>
+interface HackerNewsHit {
+  objectID: string
+  author: string
+  title: string | null
+  story_text: string | null
+  comment_text: string | null
+  created_at_i: number
+}
+
+interface HackerNewsSearchResponse {
+  hits: HackerNewsHit[]
 }
 
 export const hackernews: Source = {
@@ -47,7 +49,7 @@ export const hackernews: Source = {
       url.searchParams.set('hitsPerPage', String(Math.min(perKeyword, 100)))
       url.searchParams.set('numericFilters', `created_at_i>${Math.floor(since.getTime() / 1000)}`)
 
-      const data = await getJson<SearchResponse>('hackernews', url.toString())
+      const data = await getJson<HackerNewsSearchResponse>('hackernews', url.toString())
 
       for (const hit of data.hits) {
         const body = stripHtml(hit.story_text ?? hit.comment_text ?? '')

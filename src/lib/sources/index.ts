@@ -24,10 +24,20 @@ export const SOURCES: Record<Platform, Source> = {
   mastodon,
 }
 
+export interface SourceFailure {
+  platform: Platform
+  message: string
+}
+
+export interface SourceSkipped {
+  platform: Platform
+  reason: string
+}
+
 export interface CollectResult {
   posts: RawPost[]
-  errors: Array<{ platform: Platform; message: string }>
-  skipped: Array<{ platform: Platform; reason: string }>
+  errors: SourceFailure[]
+  skipped: SourceSkipped[]
   /** True when the posts came from the recorded run rather than the APIs. */
   replay: boolean
 }
@@ -61,8 +71,8 @@ export async function collect(platforms: Platform[], query: Query): Promise<Coll
     return replayRecorded(platforms, query)
   }
 
-  const errors: CollectResult['errors'] = []
-  const skipped: CollectResult['skipped'] = []
+  const errors: SourceFailure[] = []
+  const skipped: SourceSkipped[] = []
   const ready: Source[] = []
 
   for (const id of platforms) {

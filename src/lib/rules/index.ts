@@ -28,9 +28,14 @@ export interface FilterOptions {
   suppressed?: string[]
 }
 
+export interface DroppedPost {
+  post: RawPost
+  reason: string
+}
+
 export interface FilterOutcome {
   candidates: Candidate[]
-  dropped: Array<{ post: RawPost; reason: string }>
+  dropped: DroppedPost[]
 }
 
 function sentences(text: string): string[] {
@@ -79,7 +84,7 @@ export function filter(posts: RawPost[], options: FilterOptions): FilterOutcome 
   const oldest = Date.now() - options.maxAgeDays * 24 * 60 * 60 * 1000
 
   const candidates: Candidate[] = []
-  const dropped: FilterOutcome['dropped'] = []
+  const dropped: DroppedPost[] = []
   const seen = new Set<string>()
 
   for (const post of posts) {

@@ -36,16 +36,16 @@ export const RuleResultSchema = z.object({
 
 export const CandidateSchema = RawPostSchema.extend({ rules: RuleResultSchema })
 
-export const LeadSchema = CandidateSchema.extend({
-  triage: z.object({
-    event: z.enum(EVENTS),
-    score: z.number(),
-    aboutAuthor: z.boolean(),
-    sensitive: z.boolean(),
-    reasoning: z.string(),
-    model: z.string(),
-  }),
+export const TriageSchema = z.object({
+  event: z.enum(EVENTS),
+  score: z.number(),
+  aboutAuthor: z.boolean(),
+  sensitive: z.boolean(),
+  reasoning: z.string(),
+  model: z.string(),
 })
+
+export const LeadSchema = CandidateSchema.extend({ triage: TriageSchema })
 
 export const CollectRequest = z.object({
   keywords: z.array(z.string().trim().min(2)).min(1).max(10),
