@@ -34,7 +34,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
 import { auditStore, downloadAudit, type AuditEntry } from '@/lib/review'
-import { ENTER_FROM, ENTER_TO, STAGGER, prefersReducedMotion } from '@/lib/motion'
+import { ENTER_FROM, STAGGER, prefersReducedMotion } from '@/lib/motion'
 import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
@@ -133,11 +133,7 @@ export default function Page() {
   useGSAP(
     () => {
       if (prefersReducedMotion()) return
-      gsap.from('[data-enter]', {
-        ...ENTER_FROM,
-        ...ENTER_TO,
-        stagger: STAGGER,
-      })
+      gsap.from('[data-enter]', { ...ENTER_FROM, stagger: STAGGER })
     },
     { scope: shell },
   )
@@ -145,7 +141,7 @@ export default function Page() {
   useGSAP(
     () => {
       if (prefersReducedMotion() || !outcomes.length) return
-      gsap.from('article', { ...ENTER_FROM, ...ENTER_TO, stagger: STAGGER })
+      gsap.from('article', { ...ENTER_FROM, stagger: STAGGER })
     },
     { scope: queue, dependencies: [outcomes, page] },
   )
@@ -353,16 +349,18 @@ export default function Page() {
             </p>
           </header>
 
-          <SearchPanel
-            keywords={keywords}
-            platforms={platforms}
-            market={market}
-            running={running}
-            onKeywords={setKeywords}
-            onPlatforms={setPlatforms}
-            onMarket={setMarket}
-            onRun={runSearch}
-          />
+          <div data-enter>
+            <SearchPanel
+              keywords={keywords}
+              platforms={platforms}
+              market={market}
+              running={running}
+              onKeywords={setKeywords}
+              onPlatforms={setPlatforms}
+              onMarket={setMarket}
+              onRun={runSearch}
+            />
+          </div>
 
           {replay ? (
             <p className="note text-xs text-muted">

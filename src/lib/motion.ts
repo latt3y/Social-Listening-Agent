@@ -27,15 +27,17 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/** Where things start before they animate into place. */
+/**
+ * Where things start before they animate into place.
+ *
+ * These are meant for gsap.from(), which reads its values as the STARTING
+ * state and animates towards whatever the element already is. So this holds
+ * only the offset and the timing — never opacity: 1 or y: 0, which would
+ * tell it to start where it finishes and animate nothing at all.
+ */
 export const ENTER_FROM = {
   opacity: 0,
-  y: 14,
-} as const
-
-export const ENTER_TO = {
-  opacity: 1,
-  y: 0,
+  y: 16,
   duration: DURATION.normal,
   ease: EASE,
 } as const
