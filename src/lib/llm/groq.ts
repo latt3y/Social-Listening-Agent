@@ -13,6 +13,11 @@
  * max_tokens, so a short limit can be spent entirely on thinking and return
  * empty content. reasoning_effort controls it, and only those models accept
  * the parameter.
+ *
+ * checkModel asks which models are actually served before anything relies on
+ * one. The default in this file was llama-3.3-70b-versatile for a while and
+ * Groq does not serve it, which looked like a broken pipeline rather than a
+ * bad model name. Scripts call this first and bow out cleanly instead.
  */
 
 import Groq from 'groq-sdk'
@@ -21,6 +26,40 @@ import { ProviderError } from './types'
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b'
 const MAX_ATTEMPTS = 4
+
+export interface ModelCheck {
+  ok: boolean
+  reason: string
+  /** What the account can actually use, when we managed to ask. */
+  available: string[]
+}
+
+/**
+ * Is this model usable right now? Never throws: every failure is a reason.
+ */
+export async function checkModel(model: string): Promise<ModelCheck> {
+  if (!process.env.GROQ_API_KEY) {
+    return { ok: false, reason: 'GROQ_API_KEY is not set', available: [] }
+  }
+
+  let served: string[]
+  try {
+    const response = await getClient().models.list()
+    served = (response.data ?? []).map((entry) => entry.id).filter(Boolean) as string[]
+  } catch (err) {
+    return {
+      ok: false,
+      reason: `could not reach Groq: ${err instanceof Error ? err.message : String(err)}`,
+      available: [],
+    }
+  }
+
+  if (!served.includes(model)) {
+    return { ok: false, reason: `Groq does not serve "${model}"`, available: served }
+  }
+
+  return { ok: true, reason: 'ready', available: served }
+}
 
 function retryDelay(err: unknown): number | null {
   const message = err instanceof Error ? err.message : String(err)

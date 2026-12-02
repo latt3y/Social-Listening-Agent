@@ -11,12 +11,23 @@
  *   rules+strict as above, minus anything the caution patterns flagged
  *   model        triage decides, needing a confident, first-person event
  *
- * Run: npx tsx scripts/eval.mts
- * The model row needs a provider: LLM_PROVIDER=groq GROQ_API_KEY=... 
+ * Run: npm run eval
+ *
+ * The model row needs a live provider. Without one, or with a model Groq
+ * does not serve, the rule baselines still print and the model row says why
+ * it is missing rather than failing the run.
  */
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { checkModel } from '../src/lib/llm/groq'
+
+// Scripts run outside Next.js, which is what normally reads .env.local.
+try {
+  process.loadEnvFile('.env.local')
+} catch {
+  // No local env file. The rule baselines do not need one.
+}
 import { triage } from '../src/lib/pipeline/triage'
 import type { Candidate, LifeEvent, RuleResult } from '../src/lib/types'
 
@@ -95,9 +106,24 @@ const rulesStrict = score(
 report(rulesOnly)
 report(rulesStrict)
 
-if ((process.env.LLM_PROVIDER ?? 'fixtures') === 'fixtures') {
-  console.log('\nmodel          skipped: set LLM_PROVIDER=groq with a key, or record fixtures first')
+const provider = process.env.LLM_PROVIDER ?? 'fixtures'
+
+if (provider === 'fixtures') {
+  console.log('\nmodel          skipped: set LLM_PROVIDER=groq with a key to score the model')
   process.exit(0)
+}
+
+if (provider === 'groq') {
+  const model = process.env.GROQ_TRIAGE_MODEL ?? 'openai/gpt-oss-120b'
+  const check = await checkModel(model)
+  if (!check.ok) {
+    console.log(`\nmodel          skipped: ${check.reason}`)
+    if (check.available.length) {
+      const usable = check.available.filter((id) => !/whisper|tts|guard|orpheus/i.test(id))
+      console.log(`               usable models: ${usable.join(', ')}`)
+    }
+    process.exit(0)
+  }
 }
 
 const candidates: Candidate[] = data.map((d) => ({

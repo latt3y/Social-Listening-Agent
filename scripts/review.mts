@@ -12,8 +12,10 @@
  * Blocking a push on a hallucinated bug would teach everyone to reach for
  * --no-verify, which costs more than the review is worth.
  *
- * Runs with no key, no network and no cost: without GROQ_API_KEY the secret
- * scan still runs and the model pass is skipped.
+ * Runs with no key, no network and no cost. The model is checked before it
+ * is used, and anything that makes it unusable — no key, a model Groq does
+ * not serve, an unreachable API — skips that pass and says why. The secret
+ * scan always runs, and the push is never blocked by a missing model.
  *
  * The two passes read different diffs. Secrets are scanned across
  * everything, because a key can be committed into any file. The model only
@@ -25,7 +27,7 @@
  */
 
 import { execSync } from 'node:child_process'
-import { groqProvider } from '../src/lib/llm/groq'
+import { checkModel, groqProvider } from '../src/lib/llm/groq'
 
 // Hooks run outside Next.js, which is what normally reads .env.local.
 try {
@@ -41,7 +43,6 @@ const NOT_CODE = [
   ':(exclude)package-lock.json',
   ':(exclude)src/fixtures/*.json',
   ':(exclude)eval/*.json',
-  ':(exclude)public/*',
   ':(exclude)*.ico',
 ]
 
@@ -126,9 +127,8 @@ An empty findings list is the correct answer for most diffs.
 
 Return JSON: {"findings":[{"severity":"high|medium|low","kind":"short label","file":"path","detail":"one sentence"}]}`
 
-async function modelReview(diff: string): Promise<Finding[]> {
-  const provider = groqProvider(process.env.GROQ_REVIEW_MODEL ?? 'openai/gpt-oss-120b')
-  if (!provider.available()) return []
+async function modelReview(diff: string, model: string): Promise<Finding[]> {
+  const provider = groqProvider(model)
 
   const truncated = diff.length > MAX_DIFF_CHARS
   if (truncated) {
@@ -175,8 +175,21 @@ if (secrets.length) {
   process.exit(1)
 }
 
+const model = process.env.GROQ_REVIEW_MODEL ?? 'openai/gpt-oss-120b'
+const check = await checkModel(model)
+
+if (!check.ok) {
+  console.log(`review: model pass skipped — ${check.reason}`)
+  if (check.available.length) {
+    const usable = check.available.filter((id) => !/whisper|tts|guard|orpheus/i.test(id))
+    console.log(`review: set GROQ_REVIEW_MODEL to one of: ${usable.join(', ')}`)
+  }
+  console.log('review: secret scan passed, push continues')
+  process.exit(0)
+}
+
 try {
-  const findings = await modelReview(codeDiff || diff)
+  const findings = await modelReview(codeDiff || diff, model)
 
   if (!findings.length) {
     console.log('review: no findings')
