@@ -13,7 +13,9 @@
     "probe": "tsx scripts/probe.mts",
     "eval": "tsx scripts/eval.mts",
     "record": "tsx scripts/record.mts",
-    "review": "tsx scripts/review.mts"
+    "review": "tsx scripts/review.mts",
+    "shots": "node scripts/shots.mjs",
+    "pdf": "node scripts/pdf.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -34,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
+    "puppeteer-core": "^26.0.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
