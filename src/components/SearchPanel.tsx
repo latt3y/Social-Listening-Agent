@@ -4,6 +4,10 @@
  * The market selector is not a label. Changing it changes which life events
  * are eligible, whether a draft may mention a product, and how far back the
  * search reaches, so the chosen market's rules are shown underneath it.
+ *
+ * The suggestion strip above the input holds one preset per life event, so
+ * each category can be demonstrated in a click. The phrases are ones that
+ * actually return something, picked from real runs rather than invented.
  */
 
 'use client'
@@ -21,6 +25,25 @@ interface Props {
   onMarket: (value: string) => void
   onRun: () => void
 }
+
+const SUGGESTIONS: Array<{ label: string; keywords: string[] }> = [
+  {
+    label: 'A new baby',
+    keywords: ['just had a baby', 'we welcomed our', 'gave birth'],
+  },
+  {
+    label: 'Buying a house',
+    keywords: ['got the keys', 'closing on our house', 'first time buyer'],
+  },
+  {
+    label: 'Losing a parent',
+    keywords: ['my dad passed away', 'my mum passed away'],
+  },
+  {
+    label: 'Starting a business',
+    keywords: ['first paying customer', 'started my own business', 'launched my business'],
+  },
+]
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   reddit: 'Reddit',
@@ -52,6 +75,21 @@ export function SearchPanel({
   return (
     <section className="rounded-xl border border-border bg-surface p-4 space-y-4">
       <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
+          <span className="text-xs text-muted">Try</span>
+          {SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion.label}
+              type="button"
+              onClick={() => onKeywords(suggestion.keywords.join('\n'))}
+              className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted
+                         transition hover:border-accent hover:text-accent"
+            >
+              {suggestion.label}
+            </button>
+          ))}
+        </div>
+
         <label htmlFor="keywords" className="block text-sm font-medium">
           Keywords or hashtags
         </label>
@@ -60,8 +98,9 @@ export function SearchPanel({
           value={keywords}
           onChange={(e) => onKeywords(e.target.value)}
           rows={3}
-          placeholder={'just had a baby\nclosing on our house\nstarting a business'}
+          placeholder={'e.g. just had a baby\nclosing on our house\nstarting a business'}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
+                     placeholder:text-placeholder
                      focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         <p className="text-xs text-muted">One per line. Multi-word lines are matched as a phrase.</p>
