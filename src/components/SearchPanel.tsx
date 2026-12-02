@@ -6,6 +6,11 @@
  * at all, and how far back we search — so the chosen country's rules are
  * spelled out underneath it rather than hidden.
  *
+ * The dropdown lists country names only. Adding the regulator made the
+ * longest option "European Union — EIOPA and national supervisors (IDD)",
+ * which forced the control wide for no gain: the regulator is already named
+ * in the summary directly below it.
+ *
  * The row of buttons above the box fills in a ready-made set of keywords, one
  * per life event, so each category can be demonstrated in a click. Those
  * phrases are ones that actually return something; they came out of real
@@ -144,11 +149,11 @@ export function SearchPanel({
             id="market"
             value={market}
             onChange={(e) => onMarket(e.target.value)}
-            className="field-select"
+            className="field-select max-w-56"
           >
             {MARKETS.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label} — {m.regulator}
+                {m.label}
               </option>
             ))}
           </select>
