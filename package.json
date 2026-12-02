@@ -12,7 +12,8 @@
     "prepare": "husky",
     "probe": "tsx scripts/probe.mts",
     "eval": "tsx scripts/eval.mts",
-    "record": "tsx scripts/record.mts"
+    "record": "tsx scripts/record.mts",
+    "review": "tsx scripts/review.mts"
   },
   "dependencies": {
     "franc": "^6.2.0",

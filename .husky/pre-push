@@ -1,0 +1,9 @@
+# Review what is about to be pushed.
+#
+# Blocks on a likely secret, because a pushed key is leaked for good. Only
+# warns on what the model finds, because it is often wrong and blocking on
+# that would just teach everyone to use --no-verify.
+#
+# Runs fine with no API key: the secret scan still happens.
+
+npm run review
