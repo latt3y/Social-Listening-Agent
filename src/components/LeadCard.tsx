@@ -13,12 +13,20 @@
  * The edited text is held by the page rather than by this card. Paging
  * through the queue removes these cards from the screen, and anything stored
  * inside one would go with it, losing an unsaved edit.
+ *
+ * On hover a soft light follows the pointer and the card lifts very
+ * slightly. The light is drawn by CSS from two custom properties this sets
+ * as the pointer moves, which keeps the work on the compositor instead of
+ * re-rendering React sixty times a second.
  */
 
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
 import { scoreTone, timeAgo, wordCount } from '@/lib/format'
+import { DURATION, EASE_SOFT, prefersReducedMotion } from '@/lib/motion'
 import { EVENT_LABELS, type Lead, type ReviewDecision } from '@/lib/types'
 
 export interface DraftSummary {
@@ -62,6 +70,41 @@ const DECISION_LABEL: Record<ReviewDecision, string> = {
 export function LeadCard({ outcome, review, message, onMessage, onReview }: Props) {
   const { lead, draft, blocked } = outcome
   const [showConstraints, setShowConstraints] = useState(false)
+  const card = useRef<HTMLElement>(null)
+
+  useGSAP(
+    () => {
+      const element = card.current
+      if (!element || prefersReducedMotion()) return
+
+      const lift = gsap.to(element, {
+        scale: 1.012,
+        duration: DURATION.quick,
+        ease: EASE_SOFT,
+        paused: true,
+      })
+
+      const enter = () => lift.play()
+      const leave = () => lift.reverse()
+
+      element.addEventListener('mouseenter', enter)
+      element.addEventListener('mouseleave', leave)
+      return () => {
+        element.removeEventListener('mouseenter', enter)
+        element.removeEventListener('mouseleave', leave)
+      }
+    },
+    { scope: card },
+  )
+
+  function trackPointer(event: React.MouseEvent<HTMLElement>) {
+    const element = card.current
+    if (!element) return
+
+    const bounds = element.getBoundingClientRect()
+    element.style.setProperty('--mx', `${event.clientX - bounds.left}px`)
+    element.style.setProperty('--my', `${event.clientY - bounds.top}px`)
+  }
 
   const edited = draft ? message.trim() !== draft.message.trim() : false
   const text = [lead.title, lead.body].filter(Boolean).join('\n')
@@ -78,7 +121,9 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
 
   return (
     <article
-      className={`panel space-y-3 transition ${review ? 'opacity-60' : ''}`}
+      ref={card}
+      onMouseMove={trackPointer}
+      className={`panel card-glow space-y-3 ${review ? 'opacity-60' : ''}`}
     >
       <header className="flex flex-wrap items-center gap-2 text-xs">
         <span className="tag bg-sunken">{lead.platform}</span>
@@ -96,9 +141,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
           {lead.triage.sensitive ? (
             <span className="tag bg-caution-soft text-caution">sensitive</span>
           ) : null}
-          <span className="tag bg-accent-soft text-accent">
-            {EVENT_LABELS[lead.triage.event]}
-          </span>
+          <span className="tag bg-accent-soft text-accent">{EVENT_LABELS[lead.triage.event]}</span>
           <span className={`${SCORE_TAG[scoreTone(lead.triage.score)]} tabular-nums`}>
             {lead.triage.score}
           </span>
@@ -166,11 +209,7 @@ export function LeadCard({ outcome, review, message, onMessage, onReview }: Prop
           ) : null}
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={approve}
-              className="btn-accent"
-            >
+            <button type="button" onClick={approve} className="btn-accent">
               Approve and copy
             </button>
             <a

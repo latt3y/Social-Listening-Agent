@@ -148,7 +148,9 @@ const model = score(
   'model',
   data.map((d) => {
     const result = triageById[d.id]
-    return Boolean(result && result.event !== 'none' && result.aboutAuthor && result.score >= MIN_SCORE)
+    return Boolean(
+      result && result.event !== 'none' && result.aboutAuthor && result.score >= MIN_SCORE,
+    )
   }),
 )
 report(model)

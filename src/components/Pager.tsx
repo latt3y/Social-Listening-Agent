@@ -23,7 +23,10 @@ export function Pager({ page, pageCount, total, pageSize, onPage }: Props) {
   const last = Math.min((page + 1) * pageSize, total)
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-2 pt-1" aria-label="Review queue pages">
+    <nav
+      className="flex flex-wrap items-center justify-between gap-2 pt-1"
+      aria-label="Review queue pages"
+    >
       <span className="text-xs text-muted tabular-nums">
         Showing {first}–{last} of {total}
       </span>

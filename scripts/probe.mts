@@ -37,6 +37,8 @@ console.log(`candidates: ${candidates.length}\n`)
 for (const c of candidates.slice(0, 8)) {
   console.log(`[${c.platform}] @${c.author}  ${c.rules.matched.join(', ')}`)
   if (c.rules.cautions.length) console.log(`  cautions: ${c.rules.cautions.join(', ')}`)
-  console.log(`  ${[c.title, c.body].filter(Boolean).join(' :: ').slice(0, 170).replace(/\s+/g, ' ')}`)
+  console.log(
+    `  ${[c.title, c.body].filter(Boolean).join(' :: ').slice(0, 170).replace(/\s+/g, ' ')}`,
+  )
   console.log(`  ${c.url}\n`)
 }

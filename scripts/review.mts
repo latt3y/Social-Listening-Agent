@@ -71,7 +71,10 @@ const SECRETS: SecretPattern[] = [
   { label: 'Google API key', pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
   { label: 'Slack token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}/ },
   { label: 'private key block', pattern: /-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/ },
-  { label: 'database URL with password', pattern: /\b(postgres(ql)?|mysql|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s@/]+@/ },
+  {
+    label: 'database URL with password',
+    pattern: /\b(postgres(ql)?|mysql|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s@/]+@/,
+  },
 ]
 
 function cli(command: string): string {
@@ -154,7 +157,12 @@ async function modelReview(diff: string, model: string): Promise<Finding[]> {
     effort: 'low',
   })
 
-  const parsed = JSON.parse(raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '')) as ReviewResponse
+  const parsed = JSON.parse(
+    raw
+      .trim()
+      .replace(/^```(?:json)?/i, '')
+      .replace(/```$/, ''),
+  ) as ReviewResponse
   return Array.isArray(parsed.findings) ? parsed.findings : []
 }
 

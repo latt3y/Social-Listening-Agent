@@ -21,16 +21,20 @@
 
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
 import { Funnel, type FunnelStats } from '@/components/Funnel'
 import { LeadCard, type Outcome, type Review } from '@/components/LeadCard'
 import { Pager } from '@/components/Pager'
 import { ExportMenu } from '@/components/ExportMenu'
 import { RunHistory } from '@/components/RunHistory'
+import { ScrollToTop } from '@/components/ScrollToTop'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
 import { auditStore, downloadAudit, type AuditEntry } from '@/lib/review'
+import { ENTER_FROM, ENTER_TO, STAGGER, prefersReducedMotion } from '@/lib/motion'
 import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
@@ -104,6 +108,7 @@ export default function Page() {
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([])
   const [runs, setRuns] = useState<SavedRun[]>([])
   const [activeRun, setActiveRun] = useState<string | null>(null)
+  const [storageFull, setStorageFull] = useState(false)
 
   const auditLog = useMemo(() => auditStore(), [])
   const runHistory = useMemo(() => runStore(), [])
@@ -120,6 +125,29 @@ export default function Page() {
   const pending = useMemo(
     () => outcomes.filter((o) => o.draft && !reviews[o.lead.id]).length,
     [outcomes, reviews],
+  )
+
+  const queue = useRef<HTMLElement>(null)
+  const shell = useRef<HTMLDivElement>(null)
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return
+      gsap.from('[data-enter]', {
+        ...ENTER_FROM,
+        ...ENTER_TO,
+        stagger: STAGGER,
+      })
+    },
+    { scope: shell },
+  )
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !outcomes.length) return
+      gsap.from('article', { ...ENTER_FROM, ...ENTER_TO, stagger: STAGGER })
+    },
+    { scope: queue, dependencies: [outcomes, page] },
   )
 
   const pageCount = Math.ceil(outcomes.length / PAGE_SIZE)
@@ -150,7 +178,8 @@ export default function Page() {
       outcomes,
     }
 
-    await runHistory.add(saved)
+    const result = await runHistory.add(saved)
+    if (result === 'full') setStorageFull(true)
     setRuns(await runHistory.all())
     setActiveRun(saved.id)
   }
@@ -223,9 +252,12 @@ export default function Page() {
   const review = useCallback(
     async (outcome: Outcome, decision: ReviewDecision, message: string) => {
       const { lead, draft } = outcome
-      setReviews((current) => ({ ...current, [lead.id]: { decision, message } }))
+      setReviews((current) => ({
+        ...current,
+        [lead.id]: { decision, message },
+      }))
 
-      await auditLog.add({
+      const result = await auditLog.add({
         leadId: lead.id,
         at: new Date().toISOString(),
         decision,
@@ -242,6 +274,7 @@ export default function Page() {
         approved: decision === 'approved' || decision === 'edited' ? message : null,
       })
 
+      if (result === 'full') setStorageFull(true)
       setAuditEntries(await auditLog.all())
     },
     [market, auditLog],
@@ -275,7 +308,10 @@ export default function Page() {
             .filter((entry) => leadIds.includes(entry.leadId))
             .map((entry) => [
               entry.leadId,
-              { decision: entry.decision, message: entry.approved ?? entry.suggested ?? '' },
+              {
+                decision: entry.decision,
+                message: entry.approved ?? entry.suggested ?? '',
+              },
             ]),
         ),
       )
@@ -293,128 +329,147 @@ export default function Page() {
   )
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
-      <header className="space-y-2">
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">Social Listening Agent</h1>
-          <ThemeToggle />
-        </div>
-        <p className="text-sm text-muted">
-          Finds people publicly discussing a life event and suggests a first message. Every
-          suggestion is reviewed by a person. This app has no send button.
-        </p>
-        <p className="text-xs text-muted">
-          Market rules: {getMarket(market).label} · {getMarket(market).regulator}
-          {provider ? ` · model: ${provider.label} (${provider.model})` : ''}
-        </p>
-      </header>
+    <div ref={shell} className="mx-auto w-full max-w-6xl px-4 py-8">
+      <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
+        <aside data-enter className="lg:sticky lg:top-4 lg:self-start">
+          <RunHistory runs={runs} activeId={activeRun} onRestore={restore} onRemove={removeRun} />
+        </aside>
 
-      <SearchPanel
-        keywords={keywords}
-        platforms={platforms}
-        market={market}
-        running={running}
-        onKeywords={setKeywords}
-        onPlatforms={setPlatforms}
-        onMarket={setMarket}
-        onRun={runSearch}
-      />
+        <main className="min-w-0 space-y-6">
+          <header data-enter className="space-y-2">
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="title-glow text-3xl font-semibold tracking-tight sm:text-4xl">
+                Social Listening Agent
+              </h1>
+              <ThemeToggle />
+            </div>
+            <p className="text-sm text-muted">
+              Finds people publicly discussing a life event and suggests a first message. Every
+              suggestion is reviewed by a person. This app has no send button.
+            </p>
+            <p className="text-xs text-muted">
+              Market rules: {getMarket(market).label} · {getMarket(market).regulator}
+              {provider ? ` · model: ${provider.label} (${provider.model})` : ''}
+            </p>
+          </header>
 
-      <RunHistory runs={runs} activeId={activeRun} onRestore={restore} onRemove={removeRun} />
-
-      {replay ? (
-        <p className="note text-xs text-muted">
-          Replaying a recorded run, so this costs nothing and needs no API key. The rules,
-          scoring, market logic and review queue are all real; only the model answers are
-          replayed. Add a Groq key to search the platforms live.
-        </p>
-      ) : null}
-
-      {running ? (
-        <p className="text-sm text-muted">
-          {phase === 'collecting' && 'Searching the platforms and applying the rule filters…'}
-          {phase === 'triaging' && 'Scoring what survived the rules…'}
-          {phase === 'drafting' && 'Drafting messages for the leads this market allows…'}
-        </p>
-      ) : null}
-
-      {error ? (
-        <p className="note border-accent bg-accent-soft text-sm text-accent">
-          {error}
-        </p>
-      ) : null}
-
-      {notices.length ? (
-        <ul className="note text-xs text-muted space-y-0.5">
-          {notices.map((n) => (
-            <li key={n}>· {n}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      <Funnel
-        stats={stats}
-        triaged={triaged}
-        drafted={outcomes.length ? drafted : null}
-        blocked={outcomes.length ? blocked : null}
-      />
-
-      {outcomes.length ? (
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium">
-            Review queue
-            <span className="text-muted font-normal"> · {pending} waiting on you</span>
-          </h2>
-          {visible.map((outcome) => (
-            <LeadCard
-              key={outcome.lead.id}
-              outcome={outcome}
-              review={reviews[outcome.lead.id]}
-              message={edits[outcome.lead.id] ?? outcome.draft?.message ?? ''}
-              onMessage={(message) =>
-                setEdits((current) => ({ ...current, [outcome.lead.id]: message }))
-              }
-              onReview={(decision, message) => review(outcome, decision, message)}
-            />
-          ))}
-
-          <Pager
-            page={page}
-            pageCount={pageCount}
-            total={outcomes.length}
-            pageSize={PAGE_SIZE}
-            onPage={setPage}
+          <SearchPanel
+            keywords={keywords}
+            platforms={platforms}
+            market={market}
+            running={running}
+            onKeywords={setKeywords}
+            onPlatforms={setPlatforms}
+            onMarket={setMarket}
+            onRun={runSearch}
           />
-        </section>
-      ) : null}
 
-      {auditEntries.length ? (
-        <section className="panel flex flex-wrap items-center gap-3 py-3 text-xs">
-          <span>
-            <span className="font-medium">{auditEntries.length}</span>
-            <span className="text-muted">
-              {auditEntries.length === 1 ? ' decision' : ' decisions'} recorded in this browser
-            </span>
-          </span>
-          <ExportMenu onExport={(format) => downloadAudit(auditEntries, format)} />
-          <button
-            type="button"
-            onClick={async () => {
-              await auditLog.clear()
-              setAuditEntries([])
-            }}
-            className="btn-quiet"
-          >
-            Clear
-          </button>
-        </section>
-      ) : null}
+          {replay ? (
+            <p className="note text-xs text-muted">
+              Replaying a recorded run, so this costs nothing and needs no API key. The rules,
+              scoring, market logic and review queue are all real; only the model answers are
+              replayed. Add a Groq key to search the platforms live.
+            </p>
+          ) : null}
 
-      {phase === 'done' && !outcomes.length && !error ? (
-        <p className="text-sm text-muted">
-          Nothing made it through. Try different keywords, or widen the platforms.
-        </p>
-      ) : null}
-    </main>
+          {running ? (
+            <p className="text-sm text-muted">
+              {phase === 'collecting' && 'Searching the platforms and applying the rule filters…'}
+              {phase === 'triaging' && 'Scoring what survived the rules…'}
+              {phase === 'drafting' && 'Drafting messages for the leads this market allows…'}
+            </p>
+          ) : null}
+
+          {storageFull ? (
+            <p className="note border-caution text-xs text-caution">
+              This browser has run out of storage, so newer findings and decisions are no longer
+              being saved. Delete a previous run from the list on the left, or export and clear the
+              audit log, to make room.
+            </p>
+          ) : null}
+
+          {error ? (
+            <p className="note border-accent bg-accent-soft text-sm text-accent">{error}</p>
+          ) : null}
+
+          {notices.length ? (
+            <ul className="note text-xs text-muted space-y-0.5">
+              {notices.map((n) => (
+                <li key={n}>· {n}</li>
+              ))}
+            </ul>
+          ) : null}
+
+          <Funnel
+            stats={stats}
+            triaged={triaged}
+            drafted={outcomes.length ? drafted : null}
+            blocked={outcomes.length ? blocked : null}
+          />
+
+          {outcomes.length ? (
+            <section className="space-y-3">
+              <h2 className="text-sm font-medium">
+                Review queue
+                <span className="text-muted font-normal"> · {pending} waiting on you</span>
+              </h2>
+              {visible.map((outcome) => (
+                <LeadCard
+                  key={outcome.lead.id}
+                  outcome={outcome}
+                  review={reviews[outcome.lead.id]}
+                  message={edits[outcome.lead.id] ?? outcome.draft?.message ?? ''}
+                  onMessage={(message) =>
+                    setEdits((current) => ({
+                      ...current,
+                      [outcome.lead.id]: message,
+                    }))
+                  }
+                  onReview={(decision, message) => review(outcome, decision, message)}
+                />
+              ))}
+
+              <Pager
+                page={page}
+                pageCount={pageCount}
+                total={outcomes.length}
+                pageSize={PAGE_SIZE}
+                onPage={setPage}
+              />
+            </section>
+          ) : null}
+
+          {auditEntries.length ? (
+            <section className="panel flex flex-wrap items-center gap-3 py-3 text-xs">
+              <span>
+                <span className="font-medium">{auditEntries.length}</span>
+                <span className="text-muted">
+                  {auditEntries.length === 1 ? ' decision' : ' decisions'} recorded in this browser
+                </span>
+              </span>
+              <ExportMenu onExport={(format) => downloadAudit(auditEntries, format)} />
+              <button
+                type="button"
+                onClick={async () => {
+                  await auditLog.clear()
+                  setAuditEntries([])
+                }}
+                className="btn-quiet"
+              >
+                Clear
+              </button>
+            </section>
+          ) : null}
+
+          {phase === 'done' && !outcomes.length && !error ? (
+            <p className="text-sm text-muted">
+              Nothing made it through. Try different keywords, or widen the platforms.
+            </p>
+          ) : null}
+        </main>
+      </div>
+
+      <ScrollToTop />
+    </div>
   )
 }

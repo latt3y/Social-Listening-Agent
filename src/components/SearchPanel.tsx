@@ -19,6 +19,11 @@
  * The greyed-out example text in the box shows the format: one keyword or
  * phrase per line. It uses its own colour, lighter than the muted text
  * elsewhere, so nobody mistakes it for something they typed.
+ *
+ * The form is in two parts. The three things you touch on every search — the
+ * presets, the box, and the button — stick to the top of the window as you
+ * scroll the queue, so you can change the search without scrolling back. The
+ * settings you pick once and leave alone sit in a panel underneath.
  */
 
 'use client'
@@ -89,9 +94,9 @@ export function SearchPanel({
   }
 
   return (
-    <section className="panel space-y-4">
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
+    <section className="space-y-4">
+      <div className="sticky-bar space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted">Try</span>
           {SUGGESTIONS.map((suggestion) => (
             <button
@@ -105,85 +110,91 @@ export function SearchPanel({
           ))}
         </div>
 
-        <label htmlFor="keywords" className="block text-sm font-medium">
-          Keywords or hashtags
-        </label>
-        <textarea
-          id="keywords"
-          value={keywords}
-          onChange={(e) => onKeywords(e.target.value)}
-          rows={3}
-          placeholder={'e.g just had a baby\nclosing on our house\nstarting a business'}
-          className="field"
-        />
-        <p className="text-xs text-muted">One per line. Multi-word lines are matched as a phrase.</p>
+        <div className="space-y-1.5">
+          <label htmlFor="keywords" className="block text-sm font-medium">
+            Keywords or hashtags
+          </label>
+          <textarea
+            id="keywords"
+            value={keywords}
+            onChange={(e) => onKeywords(e.target.value)}
+            rows={3}
+            placeholder={'e.g just had a baby\nclosing on our house\nstarting a business'}
+            className="field"
+          />
+          <p className="text-xs text-muted">
+            One per line. Multi-word lines are matched as a phrase.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onRun}
+          disabled={running || !keywords.trim() || platforms.length === 0}
+          className="btn-block"
+        >
+          {running ? 'Running…' : 'Find people'}
+        </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">
-            Platforms <span className="font-normal text-muted">· click to toggle</span>
-          </legend>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {PLATFORMS.map((platform) => {
-              const on = platforms.includes(platform)
-              return (
-                <button
-                  key={platform}
-                  type="button"
-                  onClick={() => toggle(platform)}
-                  aria-pressed={on}
-                  className={on ? 'chip-on' : 'chip-off'}
-                >
-                  {PLATFORM_LABELS[platform]}
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-xs text-muted pt-1">Reddit needs free credentials.</p>
-        </fieldset>
+      <div className="panel space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">
+              Platforms <span className="font-normal text-muted">· click to toggle</span>
+            </legend>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {PLATFORMS.map((platform) => {
+                const on = platforms.includes(platform)
+                return (
+                  <button
+                    key={platform}
+                    type="button"
+                    onClick={() => toggle(platform)}
+                    aria-pressed={on}
+                    className={on ? 'chip-on' : 'chip-off'}
+                  >
+                    {PLATFORM_LABELS[platform]}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs text-muted pt-1">Reddit needs free credentials.</p>
+          </fieldset>
 
-        <div className="space-y-1.5 sm:ml-auto sm:w-56">
-          <label htmlFor="market" className="block text-sm font-medium">
-            Market
-          </label>
-          <select
-            id="market"
-            value={market}
-            onChange={(e) => onMarket(e.target.value)}
-            className="field-select"
-          >
-            {MARKETS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
+          <div className="space-y-1.5 sm:ml-auto sm:w-56">
+            <label htmlFor="market" className="block text-sm font-medium">
+              Market
+            </label>
+            <select
+              id="market"
+              value={market}
+              onChange={(e) => onMarket(e.target.value)}
+              className="field-select"
+            >
+              {MARKETS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="note text-xs space-y-1.5">
+          <p className="text-muted">{selected.notes}</p>
+          <p>
+            <span className="text-muted">Outreach allowed for: </span>
+            {selected.allowedEvents.map((e) => EVENT_LABELS[e]).join(', ')}
+          </p>
+          <p>
+            <span className="text-muted">First message may mention a product: </span>
+            {selected.canMentionProduct ? 'yes, without product detail' : 'no'}
+            <span className="text-muted"> · Posts within </span>
+            {selected.maxAgeDays} days
+          </p>
         </div>
       </div>
-
-      <div className="note py-2.5 text-xs space-y-1.5">
-        <p className="text-muted">{selected.notes}</p>
-        <p>
-          <span className="text-muted">Outreach allowed for: </span>
-          {selected.allowedEvents.map((e) => EVENT_LABELS[e]).join(', ')}
-        </p>
-        <p>
-          <span className="text-muted">First message may mention a product: </span>
-          {selected.canMentionProduct ? 'yes, without product detail' : 'no'}
-          <span className="text-muted"> · Posts within </span>
-          {selected.maxAgeDays} days
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={onRun}
-        disabled={running || !keywords.trim() || platforms.length === 0}
-        className="btn-block"
-      >
-        {running ? 'Running…' : 'Find people'}
-      </button>
     </section>
   )
 }

@@ -13,6 +13,12 @@
  * log is the one that matters.
  *
  * Stored in the browser, for the same reasons as the audit log next door.
+ *
+ * Browsers cap how much a site may store, somewhere around five megabytes,
+ * and saved runs are the biggest thing here because each one carries the
+ * posts it found. When the cap is hit we drop the oldest runs and try once
+ * more; if even that fails, add() says so and the page tells the person
+ * rather than quietly forgetting their work.
  */
 
 import type { Outcome } from '@/components/LeadCard'
@@ -34,9 +40,17 @@ export interface SavedRun {
   outcomes: Outcome[]
 }
 
+/**
+ * What happened when we tried to save.
+ *   saved    went in as asked
+ *   trimmed  went in, but older runs had to be dropped to make room
+ *   full     did not go in; there is no space and nothing left to drop
+ */
+export type SaveResult = 'saved' | 'trimmed' | 'full'
+
 export interface RunStore {
   all(): Promise<SavedRun[]>
-  add(run: SavedRun): Promise<void>
+  add(run: SavedRun): Promise<SaveResult>
   remove(id: string): Promise<void>
   clear(): Promise<void>
 }
@@ -52,19 +66,25 @@ export function runStore(): RunStore {
     }
   }
 
-  function write(runs: SavedRun[]) {
+  function write(runs: SavedRun[]): SaveResult {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(runs))
+      return 'saved'
     } catch {
-      // Quota exceeded or site data blocked. Dropping the oldest run and
-      // trying once covers the common case; otherwise the run is simply not
-      // saved, which never affects the run on screen.
+      // Out of space, or site data is blocked. Keep only the newest few and
+      // try again, which covers the ordinary case.
+    }
+
+    for (const keep of [5, 3, 1]) {
       try {
-        window.localStorage.setItem(KEY, JSON.stringify(runs.slice(0, Math.max(1, LIMIT - 5))))
+        window.localStorage.setItem(KEY, JSON.stringify(runs.slice(0, keep)))
+        return 'trimmed'
       } catch {
-        // Nothing more to do. History is a convenience, not the product.
+        // Still too big. Try keeping fewer.
       }
     }
+
+    return 'full'
   }
 
   return {
@@ -72,7 +92,7 @@ export function runStore(): RunStore {
       return read()
     },
     async add(run) {
-      write([run, ...read().filter((r) => r.id !== run.id)].slice(0, LIMIT))
+      return write([run, ...read().filter((saved) => saved.id !== run.id)].slice(0, LIMIT))
     },
     async remove(id) {
       write(read().filter((r) => r.id !== id))

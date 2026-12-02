@@ -16,6 +16,7 @@
  * database later is one new file and no change anywhere else.
  */
 
+import type { SaveResult } from './runs'
 import type { LifeEvent, ReviewDecision } from './types'
 
 const KEY = 'sla.audit.v1'
@@ -39,7 +40,7 @@ export interface AuditEntry {
 
 export interface ReviewStore {
   all(): Promise<AuditEntry[]>
-  add(entry: AuditEntry): Promise<void>
+  add(entry: AuditEntry): Promise<SaveResult>
   clear(): Promise<void>
 }
 
@@ -54,12 +55,14 @@ export function auditStore(): ReviewStore {
     }
   }
 
-  function write(entries: AuditEntry[]) {
+  function write(entries: AuditEntry[]): SaveResult {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(entries))
+      return 'saved'
     } catch {
-      // Private browsing and blocked site data both throw. The decision still
-      // applies for this session; only the history is lost.
+      // Out of space, private browsing, or blocked site data. The decision
+      // still stands for this session; only the written record is lost.
+      return 'full'
     }
   }
 
@@ -68,7 +71,7 @@ export function auditStore(): ReviewStore {
       return read()
     },
     async add(entry) {
-      write([...read().filter((e) => e.leadId !== entry.leadId), entry])
+      return write([...read().filter((saved) => saved.leadId !== entry.leadId), entry])
     },
     async clear() {
       write([])
@@ -152,7 +155,12 @@ function toMarkdown(entries: AuditEntry[]): string {
       lines.push('**Suggested:**', '', `> ${entry.suggested.replace(/\n/g, '\n> ')}`, '')
     }
     if (entry.approved && entry.approved !== entry.suggested) {
-      lines.push('**Approved after editing:**', '', `> ${entry.approved.replace(/\n/g, '\n> ')}`, '')
+      lines.push(
+        '**Approved after editing:**',
+        '',
+        `> ${entry.approved.replace(/\n/g, '\n> ')}`,
+        '',
+      )
     }
   }
 

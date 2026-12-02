@@ -101,7 +101,10 @@ export const CAUTIONS: Caution[] = [
     pattern:
       /\b(if|when i|someday|some day|one day|hoping to|planning to|thinking about|considering|would like to|want to)\b/i,
   },
-  { label: 'past', pattern: /\b(years? ago|months? ago|back in (19|20)\d{2}|in (19|20)\d{2}|last year)\b/i },
+  {
+    label: 'past',
+    pattern: /\b(years? ago|months? ago|back in (19|20)\d{2}|in (19|20)\d{2}|last year)\b/i,
+  },
 ]
 
 export const PROMOTIONAL: RegExp[] = [

@@ -1,21 +1,24 @@
 /**
  * Switches between the light and dark themes.
  *
- * Starts by following whatever the operating system is set to. The moment
- * somebody presses the button, their choice is written to the browser and
- * from then on it wins, because an explicit decision should outlast a
- * system setting that might change at sunset.
+ * Both choices are shown at once, sun and moon side by side, with the active
+ * one highlighted, so it reads as a switch rather than a button whose icon
+ * happens to change.
+ *
+ * It starts by following the operating system. The moment somebody picks a
+ * side, their choice is written to the browser and wins from then on,
+ * because an explicit decision should outlast a system setting that might
+ * change at sunset.
  *
  * The choice is applied as a data-theme attribute on the html element, which
  * is what the two blocks of dark colours in globals.css look for. A small
  * script in layout.tsx reads the same stored value before the page paints,
- * so a dark-mode visitor never sees a white flash first.
+ * so nobody gets a flash of the wrong theme first.
  *
  * The current theme is read with useSyncExternalStore rather than copied
- * into state. The theme lives outside React — in the browser's storage and
- * in the operating system's setting — and this is the hook meant for exactly
- * that. It also means the system switching to dark at sunset updates the
- * icon on its own, with nothing listening manually.
+ * into state. It lives outside React, in browser storage and in the system
+ * setting, and this is the hook meant for exactly that. It also means the
+ * system switching to dark at sunset moves the switch on its own.
  */
 
 'use client'
@@ -25,6 +28,7 @@ import { useSyncExternalStore } from 'react'
 type Theme = 'light' | 'dark'
 
 const KEY = 'sla.theme'
+const CHANGED = 'sla:theme-changed'
 
 function systemTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -39,9 +43,6 @@ function storedTheme(): Theme | null {
   }
 }
 
-const CHANGED = 'sla:theme-changed'
-
-/** Re-read whenever we change it, or when the operating system does. */
 function subscribe(onChange: () => void): () => void {
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   media.addEventListener('change', onChange)
@@ -76,26 +77,37 @@ export function ThemeToggle() {
     window.dispatchEvent(new Event(CHANGED))
   }
 
-  const next: Theme = theme === 'dark' ? 'light' : 'dark'
-
   return (
-    <button
-      type="button"
-      onClick={() => choose(next)}
-      className="btn-icon"
-      aria-label={`Switch to the ${next} theme`}
-      title={`Switch to the ${next} theme`}
-    >
-      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-    </button>
+    <div className="switch" role="group" aria-label="Theme">
+      <button
+        type="button"
+        onClick={() => choose('light')}
+        aria-pressed={theme === 'light'}
+        aria-label="Light theme"
+        title="Light theme"
+        className={theme === 'light' ? 'switch-option-on' : 'switch-option'}
+      >
+        <SunIcon />
+      </button>
+      <button
+        type="button"
+        onClick={() => choose('dark')}
+        aria-pressed={theme === 'dark'}
+        aria-label="Dark theme"
+        title="Dark theme"
+        className={theme === 'dark' ? 'switch-option-on' : 'switch-option'}
+      >
+        <MoonIcon />
+      </button>
+    </div>
   )
 }
 
 function SunIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -112,8 +124,8 @@ function SunIcon() {
 function MoonIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

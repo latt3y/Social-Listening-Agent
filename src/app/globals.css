@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /*
  * Theme tokens. Every colour is defined once here and redefined for dark
@@ -6,13 +6,26 @@
  */
 
 :root {
-  --background: #fbfbfa;
-  --surface: #ffffff;
-  --surface-sunken: #f4f4f2;
-  --border: #e3e3df;
-  --foreground: #16161a;
-  --muted: #6b6b73;
+  --background: #f4f4f1;
+  --surface: #fcfcfb;
+  --surface-sunken: #eceae6;
+  --border: #d4d2cb;
+  --foreground: #24242b;
+  --muted: #66666f;
   --placeholder: #a8a8b0;
+  /*
+   * Translucent versions of the surfaces, for the frosted panels.
+   *
+   * glass-edge is a faint dark line here, not a white one. A white edge is
+   * what you want on a dark page and is completely invisible on a light one,
+   * which left every panel looking like it had no border at all.
+   */
+  --glass: rgb(252 252 251 / 0.74);
+  --glass-strong: rgb(252 252 251 / 0.88);
+  --glass-edge: rgb(36 36 43 / 0.12);
+  --glow-one: rgb(216 30 41 / 0.07);
+  --glow-two: rgb(90 120 220 / 0.07);
+  --glow-hover: rgb(216 30 41 / 0.1);
   --accent: #d81e29;
   --accent-soft: #fdeced;
   --positive: #1b7f4e;
@@ -38,6 +51,12 @@
     --foreground: #ededf0;
     --muted: #9a9aa4;
     --placeholder: #5c5c66;
+    --glass: rgb(26 26 30 / 0.58);
+    --glass-strong: rgb(22 22 26 / 0.8);
+    --glass-edge: rgb(255 255 255 / 0.08);
+    --glow-one: rgb(255 90 99 / 0.1);
+    --glow-two: rgb(90 120 220 / 0.1);
+    --glow-hover: rgb(255 90 99 / 0.14);
     --accent: #ff5a63;
     --accent-soft: #2a1618;
     --positive: #4ade80;
@@ -55,6 +74,12 @@
   --foreground: #ededf0;
   --muted: #9a9aa4;
   --placeholder: #5c5c66;
+  --glass: rgb(26 26 30 / 0.58);
+  --glass-strong: rgb(22 22 26 / 0.8);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glow-one: rgb(255 90 99 / 0.1);
+  --glow-two: rgb(90 120 220 / 0.1);
+  --glow-hover: rgb(255 90 99 / 0.14);
   --accent: #ff5a63;
   --accent-soft: #2a1618;
   --positive: #4ade80;
@@ -71,6 +96,9 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-placeholder: var(--placeholder);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-edge: var(--glass-edge);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-positive: var(--positive);
@@ -84,6 +112,26 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/*
+ * Frosted glass needs something behind it. Against a flat colour the blur is
+ * invisible, so two soft pools of colour sit fixed behind the page and give
+ * the panels something to pick up.
+ *
+ * This one stays as plain CSS. Tailwind has no utility for a radial gradient
+ * with custom size and position, and writing it as an arbitrary value would
+ * be far harder to read than the three lines below.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, var(--glow-one), transparent 60%),
+    radial-gradient(50rem 36rem at 92% 8%, var(--glow-two), transparent 60%);
 }
 
 /*
@@ -107,12 +155,47 @@ body {
  */
 
 @layer components {
+  /*
+   * The frosted look. backdrop-filter blurs whatever is behind the element,
+   * which is why the body has those two pools of colour: without something
+   * back there, a blur of flat paint looks the same as no blur at all.
+   */
   .panel {
-    @apply rounded-xl border border-border bg-surface p-4;
+    @apply rounded-xl border border-glass-edge bg-glass p-4
+           backdrop-blur-xl backdrop-saturate-150;
   }
 
   .note {
-    @apply rounded-lg border border-border bg-sunken px-3 py-2;
+    @apply rounded-lg border border-border bg-sunken/70 px-3 py-2;
+  }
+
+  /*
+   * The search controls, pinned while you scroll the queue. Blurred harder
+   * than the panels so the cards passing underneath stay unreadable rather
+   * than showing through as ghostly text.
+   */
+  .sticky-bar {
+    @apply sticky top-0 z-20 -mx-4 rounded-xl border border-glass-edge bg-glass-strong px-4 py-4
+           backdrop-blur-2xl backdrop-saturate-150 sm:mx-0;
+  }
+
+  /* Two icons, one highlighted. Both are always visible. */
+  .switch {
+    @apply inline-flex items-center gap-0.5 rounded-full border border-border bg-sunken/70 p-0.5;
+  }
+
+  .switch-option {
+    @apply cursor-pointer rounded-full p-1.5 text-muted transition hover:text-foreground;
+  }
+
+  .switch-option-on {
+    @apply cursor-pointer rounded-full bg-accent-soft p-1.5 text-accent transition;
+  }
+
+  .to-top {
+    @apply fixed bottom-6 right-6 z-30 cursor-pointer rounded-full border border-glass-edge
+           bg-glass-strong p-3 text-muted shadow-lg backdrop-blur-xl backdrop-saturate-150
+           transition hover:text-accent;
   }
 
   .field {
@@ -149,8 +232,9 @@ body {
   }
 
   .menu {
-    @apply absolute right-0 z-10 mt-1 min-w-40 overflow-hidden rounded-lg border border-border
-           bg-surface py-1 shadow-lg;
+    @apply absolute right-0 z-10 mt-1 min-w-40 overflow-hidden rounded-lg border
+           border-glass-edge bg-glass-strong py-1 shadow-lg
+           backdrop-blur-xl backdrop-saturate-150;
   }
 
   .menu-item {
@@ -200,10 +284,79 @@ body {
   }
 
   .stat {
-    @apply min-w-28 flex-1 rounded-lg border border-border bg-surface px-3 py-2;
+    @apply min-w-28 flex-1 rounded-lg border border-glass-edge bg-glass px-3 py-2
+           backdrop-blur-lg backdrop-saturate-150;
+  }
+
+  /*
+   * A soft light that follows the pointer across a card.
+   *
+   * The card sets --mx and --my as the pointer moves and this draws a circle
+   * of light there. Kept in CSS rather than animated from JavaScript: moving
+   * a gradient is the compositor's job, and asking it to do the work on every
+   * mouse move is far cheaper than asking React to.
+   */
+  /*
+   * The title, with a band of colour drifting across the letters.
+   *
+   * The gradient is painted behind the text and then clipped to the glyph
+   * shapes, which is what background-clip: text does. Animating the
+   * background position moves the band rather than the text, so nothing
+   * reflows and the whole thing costs the compositor almost nothing.
+   */
+  .title-glow {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      100deg,
+      var(--foreground) 0%,
+      var(--foreground) 22%,
+      var(--accent) 42%,
+      var(--foreground) 62%,
+      var(--foreground) 100%
+    );
+    background-size: 260% 100%;
+    background-position: 130% 0;
+    animation: title-pan 9s linear infinite;
+  }
+
+  @keyframes title-pan {
+    to {
+      background-position: -130% 0;
+    }
+  }
+
+  .card-glow {
+    @apply relative overflow-hidden;
+  }
+
+  .card-glow::after {
+    content: '';
+    @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300;
+    background: radial-gradient(
+      18rem circle at var(--mx, 50%) var(--my, 0%),
+      var(--glow-hover),
+      transparent 62%
+    );
+  }
+
+  .card-glow:hover::after {
+    @apply opacity-100;
   }
 
   .quote {
     @apply rounded-lg border-l-2 border-border bg-sunken px-3 py-2 text-sm whitespace-pre-wrap;
+  }
+}
+
+/* Anyone who asked their system to stop moving things gets a still page. */
+@media (prefers-reduced-motion: reduce) {
+  .title-glow {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }

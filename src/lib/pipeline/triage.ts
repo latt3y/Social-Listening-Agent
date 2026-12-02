@@ -50,7 +50,11 @@ const TriageBatchSchema = z.union([
 ])
 
 function parseJson(raw: string): unknown {
-  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```$/, '')
+    .trim()
   try {
     return JSON.parse(cleaned)
   } catch {
@@ -100,7 +104,11 @@ export async function triage(candidates: Candidate[]): Promise<Lead[]> {
             temperature: 0,
           })
         } catch (err) {
-          return failedBatch(batch, provider.model, err instanceof Error ? err.message : String(err))
+          return failedBatch(
+            batch,
+            provider.model,
+            err instanceof Error ? err.message : String(err),
+          )
         }
 
         const parsed = TriageBatchSchema.safeParse(parseJson(raw))

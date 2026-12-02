@@ -27,17 +27,26 @@ export const RawPostSchema = z.object({
   author: z.string(),
   url: z.string(),
   authorUrl: z.string(),
-  title: z.string().nullish().transform((v) => v ?? null),
+  title: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
   body: z.string(),
   createdAt: z.coerce.date(),
-  context: z.string().nullish().transform((v) => v ?? null),
+  context: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
 })
 
 export const RuleResultSchema = z.object({
   matched: z.array(z.enum(EVENTS)),
   firstPerson: z.boolean(),
   cautions: z.array(z.string()),
-  language: z.string().nullish().transform((v) => v ?? null),
+  language: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
 })
 
 export const CandidateSchema = RawPostSchema.extend({ rules: RuleResultSchema })

@@ -116,20 +116,18 @@ export const reddit: Source = {
     return listing.data.children
       .map((child) => child.data)
       .filter((p) => !p.over_18 && p.author !== '[deleted]')
-      .map(
-        (p): RawPost => ({
-          id: `reddit:${p.id}`,
-          platform: 'reddit',
-          platformId: p.id,
-          author: p.author,
-          url: `https://www.reddit.com${p.permalink}`,
-          authorUrl: `https://www.reddit.com/user/${p.author}`,
-          title: p.title,
-          body: p.selftext ?? '',
-          createdAt: new Date(p.created_utc * 1000),
-          context: `r/${p.subreddit}`,
-        }),
-      )
+      .map((p): RawPost => ({
+        id: `reddit:${p.id}`,
+        platform: 'reddit',
+        platformId: p.id,
+        author: p.author,
+        url: `https://www.reddit.com${p.permalink}`,
+        authorUrl: `https://www.reddit.com/user/${p.author}`,
+        title: p.title,
+        body: p.selftext ?? '',
+        createdAt: new Date(p.created_utc * 1000),
+        context: `r/${p.subreddit}`,
+      }))
       .filter((p) => p.createdAt >= since)
   },
 }

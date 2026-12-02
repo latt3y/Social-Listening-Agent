@@ -10,11 +10,18 @@
  * The reasons for every post that got dropped are listed underneath, because
  * "why did you discard fifty posts" is a fair question and the answers are
  * genuinely interesting.
+ *
+ * The numbers count up to their value instead of appearing at it. It takes
+ * under half a second and makes the funnel read as a thing that narrowed
+ * rather than four figures that were always there.
  */
 
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
+import { DURATION, EASE, prefersReducedMotion } from '@/lib/motion'
 
 export interface FunnelStats {
   collected: number
@@ -37,10 +44,35 @@ interface StepProps {
 }
 
 function Step({ label, value, note }: StepProps) {
+  const number = useRef<HTMLDivElement>(null)
+
+  useGSAP(
+    () => {
+      if (value === null || !number.current) return
+      if (prefersReducedMotion()) {
+        number.current.textContent = String(value)
+        return
+      }
+
+      const counter = { shown: 0 }
+      gsap.to(counter, {
+        shown: value,
+        duration: DURATION.normal,
+        ease: EASE,
+        onUpdate: () => {
+          if (number.current) number.current.textContent = String(Math.round(counter.shown))
+        },
+      })
+    },
+    { dependencies: [value] },
+  )
+
   return (
     <div className="stat">
       <div className="text-xs uppercase tracking-wide text-muted">{label}</div>
-      <div className="text-2xl font-semibold tabular-nums">{value ?? '—'}</div>
+      <div ref={number} className="text-2xl font-semibold tabular-nums">
+        {value ?? '—'}
+      </div>
       {note ? <div className="text-xs text-muted">{note}</div> : null}
     </div>
   )
@@ -56,7 +88,11 @@ export function Funnel({ stats, triaged, drafted, blocked }: Props) {
     <section className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <Step label="Collected" value={stats.collected} note="from the platforms" />
-        <Step label="Passed rules" value={stats.candidates} note={`${stats.dropped} dropped, free`} />
+        <Step
+          label="Passed rules"
+          value={stats.candidates}
+          note={`${stats.dropped} dropped, free`}
+        />
         <Step label="Scored" value={triaged} note="by the model" />
         <Step label="Drafted" value={drafted} note={blocked ? `${blocked} blocked` : undefined} />
       </div>
