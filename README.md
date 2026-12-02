@@ -140,7 +140,8 @@ src/
 │   ├── LeadCard.tsx            211  the post, the signal, the editable draft
 │   ├── SearchPanel.tsx         182  keywords, platforms, market selector
 │   ├── Funnel.tsx               75  how many survive each stage, and why not
-│   └── Pager.tsx                70  five leads at a time
+│   ├── Pager.tsx                70  five leads at a time
+│   └── RunHistory.tsx           66  reopen a previous run
 │
 └── lib/
     ├── types.ts                 77  RawPost → Candidate → Lead → Draft
@@ -228,9 +229,16 @@ Every decision records the suggestion, what the reviewer actually approved
 after editing, the market whose rules shaped it, and which model wrote it.
 It is exportable as JSON.
 
-It is stored in the browser. A hosted database would add an account, a
+Completed runs are saved too, and reopening one restores the whole queue
+without touching an API or a model. A fresh run costs tokens and a few
+minutes of rate-limited waiting, and a reviewer often wants to return to a
+queue they left half finished. Decisions are not duplicated into the saved
+run: a restored run looks them up by lead id, so there is one source of
+truth for what a person decided.
+
+Both live in the browser. A hosted database would add an account, a
 connection pool, a keepalive job and a free tier that pauses after a week
-idle, for a demo that runs for days. The store is async and
+idle, for a demo that runs for days. Both stores are async and
 storage-agnostic, so Postgres is one new file and no change to any caller.
 
 ## Scripts

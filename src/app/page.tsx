@@ -12,9 +12,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Funnel, type FunnelStats } from '@/components/Funnel'
 import { LeadCard, type Outcome, type Review } from '@/components/LeadCard'
 import { Pager } from '@/components/Pager'
+import { RunHistory } from '@/components/RunHistory'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
 import { downloadAudit, localStore, type AuditEntry } from '@/lib/review'
+import { runStore, type SavedRun } from '@/lib/runs'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
 type Phase = 'idle' | 'collecting' | 'triaging' | 'drafting' | 'done'
@@ -85,12 +87,16 @@ export default function Page() {
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [reviews, setReviews] = useState<Record<string, Review>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [runs, setRuns] = useState<SavedRun[]>([])
+  const [activeRun, setActiveRun] = useState<string | null>(null)
 
   const store = useMemo(() => localStore(), [])
+  const history = useMemo(() => runStore(), [])
 
   useEffect(() => {
     store.all().then(setAudit)
-  }, [store])
+    history.all().then(setRuns)
+  }, [store, history])
 
   const running = phase !== 'idle' && phase !== 'done'
 
@@ -117,6 +123,7 @@ export default function Page() {
     setReviews({})
     setPage(0)
     setEdits({})
+    setActiveRun(null)
 
     const list = keywords
       .split('\n')
@@ -162,6 +169,21 @@ export default function Page() {
       )
       setProvider(result.provider)
       setPhase('done')
+
+      const saved: SavedRun = {
+        id: `run-${Date.now()}`,
+        at: new Date().toISOString(),
+        keywords: list,
+        platforms,
+        market,
+        replay: collected.replay,
+        stats: collected.stats,
+        triaged: scored.leads.length,
+        outcomes: result.outcomes,
+      }
+      await history.add(saved)
+      setRuns(await history.all())
+      setActiveRun(saved.id)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setPhase('done')
@@ -195,6 +217,51 @@ export default function Page() {
     [market, store],
   )
 
+  const restore = useCallback(
+    async (run: SavedRun) => {
+      setKeywords(run.keywords.join('\n'))
+      setPlatforms(run.platforms)
+      setMarket(run.market)
+      setStats(run.stats)
+      setTriaged(run.triaged)
+      setOutcomes(run.outcomes)
+      setReplay(run.replay)
+      setEdits(
+        Object.fromEntries(
+          run.outcomes.filter((o) => o.draft).map((o) => [o.lead.id, o.draft!.message]),
+        ),
+      )
+      setPage(0)
+      setError(null)
+      setNotices([])
+      setPhase('done')
+      setActiveRun(run.id)
+
+      const entries = await store.all()
+      const ids = new Set(run.outcomes.map((o) => o.lead.id))
+      setReviews(
+        Object.fromEntries(
+          entries
+            .filter((entry) => ids.has(entry.leadId))
+            .map((entry) => [
+              entry.leadId,
+              { decision: entry.decision, message: entry.approved ?? entry.suggested ?? '' },
+            ]),
+        ),
+      )
+    },
+    [store],
+  )
+
+  const removeRun = useCallback(
+    async (id: string) => {
+      await history.remove(id)
+      setRuns(await history.all())
+      if (activeRun === id) setActiveRun(null)
+    },
+    [history, activeRun],
+  )
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
       <header className="space-y-2">
@@ -219,6 +286,8 @@ export default function Page() {
         onMarket={setMarket}
         onRun={run}
       />
+
+      <RunHistory runs={runs} activeId={activeRun} onRestore={restore} onRemove={removeRun} />
 
       {replay ? (
         <p className="rounded-lg border border-border bg-sunken px-3 py-2 text-xs text-muted">

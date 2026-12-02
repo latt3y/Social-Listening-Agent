@@ -8,6 +8,9 @@
  * The suggestion strip above the input holds one preset per life event, so
  * each category can be demonstrated in a click. The phrases are ones that
  * actually return something, picked from real runs rather than invented.
+ *
+ * The placeholder deliberately does not repeat the presets. It shows the one
+ * thing they do not: that a hashtag works as well as a phrase.
  */
 
 'use client'
@@ -103,7 +106,7 @@ export function SearchPanel({
           value={keywords}
           onChange={(e) => onKeywords(e.target.value)}
           rows={3}
-          placeholder={'e.g. just had a baby\nclosing on our house\nstarting a business'}
+          placeholder={'e.g. just had a baby\n#newhome'}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
                      placeholder:text-placeholder
                      focus:outline-none focus:ring-2 focus:ring-accent/40"
