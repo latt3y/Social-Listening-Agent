@@ -8,6 +8,9 @@
  * There is no send button anywhere in this application. Approving copies the
  * text so a person sends it themselves from their own account, which is what
  * the second rule in the brief asks for.
+ *
+ * The edited text is held by the page, not here. Paging through the queue
+ * unmounts these cards, and local state would take any unsaved edit with it.
  */
 
 'use client'
@@ -30,6 +33,8 @@ export interface Review {
 interface Props {
   outcome: Outcome
   review: Review | undefined
+  message: string
+  onMessage: (message: string) => void
   onReview: (decision: ReviewDecision, message: string) => void
 }
 
@@ -46,9 +51,8 @@ const DECISION_LABEL: Record<ReviewDecision, string> = {
   skipped: 'Skipped',
 }
 
-export function LeadCard({ outcome, review, onReview }: Props) {
+export function LeadCard({ outcome, review, message, onMessage, onReview }: Props) {
   const { lead, draft, blocked } = outcome
-  const [message, setMessage] = useState(draft?.message ?? '')
   const [showConstraints, setShowConstraints] = useState(false)
 
   const edited = draft ? message.trim() !== draft.message.trim() : false
@@ -136,7 +140,7 @@ export function LeadCard({ outcome, review, onReview }: Props) {
         <div className="space-y-2">
           <textarea
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => onMessage(e.target.value)}
             rows={3}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm
                        focus:outline-none focus:ring-2 focus:ring-accent/40"

@@ -11,12 +11,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Funnel, type FunnelStats } from '@/components/Funnel'
 import { LeadCard, type Outcome, type Review } from '@/components/LeadCard'
+import { Pager } from '@/components/Pager'
 import { SearchPanel } from '@/components/SearchPanel'
 import { DEFAULT_MARKET, getMarket } from '@/lib/markets'
 import { downloadAudit, localStore, type AuditEntry } from '@/lib/review'
 import type { Candidate, Lead, Platform, ReviewDecision } from '@/lib/types'
 
 type Phase = 'idle' | 'collecting' | 'triaging' | 'drafting' | 'done'
+
+const PAGE_SIZE = 5
 
 interface ProviderInfo {
   id: string
@@ -50,6 +53,8 @@ export default function Page() {
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const [provider, setProvider] = useState<ProviderInfo | null>(null)
   const [replay, setReplay] = useState(false)
+  const [page, setPage] = useState(0)
+  const [edits, setEdits] = useState<Record<string, string>>({})
   const [reviews, setReviews] = useState<Record<string, Review>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
 
@@ -68,6 +73,12 @@ export default function Page() {
     [outcomes, reviews],
   )
 
+  const pageCount = Math.ceil(outcomes.length / PAGE_SIZE)
+  const visible = useMemo(
+    () => outcomes.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [outcomes, page],
+  )
+
   async function run() {
     setPhase('collecting')
     setError(null)
@@ -76,6 +87,8 @@ export default function Page() {
     setTriaged(null)
     setOutcomes([])
     setReviews({})
+    setPage(0)
+    setEdits({})
 
     const list = keywords
       .split('\n')
@@ -116,6 +129,11 @@ export default function Page() {
         market,
       })
       setOutcomes(result.outcomes)
+      setEdits(
+        Object.fromEntries(
+          result.outcomes.filter((o) => o.draft).map((o) => [o.lead.id, o.draft!.message]),
+        ),
+      )
       setProvider(result.provider)
       setPhase('done')
     } catch (err) {
@@ -219,14 +237,26 @@ export default function Page() {
             Review queue
             <span className="text-muted font-normal"> · {pending} waiting on you</span>
           </h2>
-          {outcomes.map((outcome) => (
+          {visible.map((outcome) => (
             <LeadCard
               key={outcome.lead.id}
               outcome={outcome}
               review={reviews[outcome.lead.id]}
+              message={edits[outcome.lead.id] ?? outcome.draft?.message ?? ''}
+              onMessage={(message) =>
+                setEdits((current) => ({ ...current, [outcome.lead.id]: message }))
+              }
               onReview={(decision, message) => review(outcome, decision, message)}
             />
           ))}
+
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            total={outcomes.length}
+            pageSize={PAGE_SIZE}
+            onPage={setPage}
+          />
         </section>
       ) : null}
 
